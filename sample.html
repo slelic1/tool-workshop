@@ -1,0 +1,975 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가상 · 새 팀 원팀 워크샵</title>
+<style id="app-style">
+:root{
+  --ui-bg:#f4f5f7; --ui-panel:#ffffff; --ui-line:#e2e5ea; --ui-text:#1f2937; --ui-sub:#6b7280; --ui-acc:#2563eb; --ui-warn:#b45309; --ui-bad:#b91c1c; --ui-ok:#047857;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--ui-bg);color:var(--ui-text);font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:13px}
+button{font:inherit;cursor:pointer;border:1px solid var(--ui-line);background:#fff;border-radius:6px;padding:5px 10px;color:var(--ui-text)}
+button:hover{border-color:#b6bcc6}
+button.pri{background:var(--ui-acc);border-color:var(--ui-acc);color:#fff}
+button.sm{padding:2px 7px;font-size:12px}
+input,select,textarea{font:inherit;border:1px solid var(--ui-line);border-radius:6px;padding:5px 7px;width:100%;background:#fff;color:var(--ui-text)}
+textarea{resize:vertical;min-height:70px;line-height:1.45}
+label{display:block;font-size:12px;color:var(--ui-sub);margin:9px 0 3px}
+#app{display:grid;grid-template-rows:48px 1fr;height:100vh}
+#topbar{display:flex;align-items:center;gap:6px;padding:0 12px;background:#fff;border-bottom:1px solid var(--ui-line);overflow-x:auto;white-space:nowrap}
+#topbar .brand{font-weight:700;margin-right:8px}
+#topbar .sp{flex:1}
+#topbar .time{font-size:12px;color:var(--ui-sub);margin-right:6px}
+#main{display:grid;grid-template-columns:210px 1fr 300px;min-height:0}
+#list{overflow-y:auto;border-right:1px solid var(--ui-line);background:#fafbfc;padding:8px}
+.th{position:relative;margin-bottom:8px;border:2px solid transparent;border-radius:6px;cursor:pointer;background:#fff}
+.th.sel{border-color:var(--ui-acc)}
+.th.hid{opacity:.4}
+.th .num{position:absolute;left:-2px;top:-2px;background:#111827;color:#fff;font-size:10px;padding:1px 5px;border-radius:6px 0 6px 0;z-index:2}
+.th .tm{font-size:10.5px;color:var(--ui-sub);padding:2px 6px 3px;display:flex;justify-content:space-between}
+.th .box{width:100%;aspect-ratio:16/9;overflow:hidden;position:relative;border-radius:4px 4px 0 0}
+.th.drop-before{box-shadow:0 -3px 0 var(--ui-acc)}
+.th .sess-mark{font-size:10px;color:#fff;background:#6b7280;padding:1px 6px;border-radius:0 0 4px 4px;position:absolute;right:4px;top:0;z-index:2;max-width:70%;overflow:hidden;text-overflow:ellipsis}
+#stage{display:flex;flex-direction:column;min-width:0;min-height:0}
+#stagebar{display:flex;gap:6px;align-items:center;padding:8px 12px;flex-wrap:wrap}
+#stagebar .hint{color:var(--ui-sub);font-size:12px;margin-left:auto}
+#canvasWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px 18px 18px}
+#canvasHolder{position:relative;box-shadow:0 4px 20px rgba(0,0,0,.12);border-radius:4px;overflow:hidden}
+#panel{overflow-y:auto;border-left:1px solid var(--ui-line);background:#fff;padding:10px 14px 30px}
+#panel h3{font-size:13px;margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--ui-line)}
+#panel h3:first-child{border-top:0;margin-top:2px;padding-top:0}
+.row{display:flex;gap:6px}.row>*{flex:1}
+.warn{font-size:12px;padding:6px 8px;border-radius:6px;margin:4px 0;line-height:1.4}
+.warn.w{background:#fff7ed;color:var(--ui-warn)}.warn.b{background:#fef2f2;color:var(--ui-bad)}.warn.o{background:#ecfdf5;color:var(--ui-ok)}
+.kv{display:flex;justify-content:space-between;font-size:12.5px;padding:2px 0}.kv b{font-weight:700}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{background:#fff;border-radius:10px;width:min(820px,94vw);max-height:88vh;display:flex;flex-direction:column}
+.modal header{padding:12px 16px;border-bottom:1px solid var(--ui-line);display:flex;align-items:center;gap:8px;font-weight:700}
+.modal header .x{margin-left:auto}
+.modal .mb{padding:12px 16px;overflow-y:auto}
+.modal footer{padding:10px 16px;border-top:1px solid var(--ui-line);display:flex;gap:6px;justify-content:flex-end}
+.lib-item{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--ui-line);border-radius:8px;padding:8px;margin-bottom:8px}
+.lib-item .lt{width:160px;flex:none;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:4px;border:1px solid var(--ui-line)}
+.lib-item .li{flex:1;min-width:0}
+.lib-item .tags{color:var(--ui-sub);font-size:12px;margin:2px 0 6px}
+table.rt{border-collapse:collapse;width:100%;font-size:12.5px}
+table.rt td,table.rt th{border-bottom:1px solid var(--ui-line);padding:5px 6px;text-align:left}
+pre.out{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--ui-line);border-radius:6px;padding:10px;font-size:12.5px;max-height:55vh;overflow:auto}
+#present{position:fixed;inset:0;background:#000;z-index:100;display:flex;align-items:center;justify-content:center}
+#present .ptimer{position:fixed;right:14px;bottom:12px;background:rgba(0,0,0,.65);color:#fff;font-size:15px;padding:6px 12px;border-radius:8px;font-variant-numeric:tabular-nums}
+#present .ptimer.over{background:rgba(185,28,28,.85)}
+#present .phelp{position:fixed;left:14px;bottom:12px;color:rgba(255,255,255,.45);font-size:12px}
+#present .ptouch{position:fixed;left:10px;top:10px;display:none;gap:8px;z-index:5}
+#present .ptouch button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:14px;padding:8px 12px}
+@media (hover:none),(max-width:820px){#present .ptouch{display:flex}#present .phelp{display:none}}
+/* 폰 화면 (갤럭시 덱스·PC처럼 넓은 화면은 기존 3단 그대로) */
+@media (max-width:820px){
+  #app{grid-template-rows:auto 1fr;height:100dvh}
+  #topbar{height:46px}
+  #topbar .brand,#topbar .time{display:none}
+  #main{display:flex;flex-direction:column;overflow-y:auto}
+  #stage{order:1;flex:0 0 auto}
+  #stagebar{padding:6px 8px;gap:4px}
+  #stagebar .hint{display:none}
+  #canvasWrap{flex:0 0 auto;height:calc((100vw - 16px)*0.5625 + 14px);padding:4px 8px 10px}
+  #list{order:2;flex:0 0 auto;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;border-right:0;border-top:1px solid var(--ui-line);border-bottom:1px solid var(--ui-line);padding:8px}
+  #list .th{flex:0 0 128px;width:128px;min-width:0;margin-bottom:0}
+  #panel{order:3;flex:0 0 auto;overflow:visible;border-left:0}
+  #panel textarea[data-mf]{min-height:44px}
+}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:200}
+#toast.on{opacity:1}
+
+/* ================= 슬라이드 (1280x720 기준) ================= */
+.sl{width:1280px;height:720px;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font);--k:1}
+.sl *{box-sizing:border-box}
+.sl [data-f]{outline:none;border-radius:4px}
+.editing .sl [data-f]:hover{box-shadow:0 0 0 2px rgba(37,99,235,.35)}
+.editing .sl [data-f]:focus{box-shadow:0 0 0 2px rgba(37,99,235,.9);background:rgba(255,255,255,.35)}
+.sl-top{position:absolute;left:0;right:0;top:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 44px;background:var(--bar);color:var(--barInk);font-size:17px}
+.sl-top .w{font-weight:700;opacity:.95}
+.sl-top .s{opacity:.9}
+.sl-body{position:absolute;left:0;right:0;top:54px;bottom:0;padding:30px 56px 44px;display:flex;flex-direction:column}
+.sl-kick{align-self:flex-start;display:inline-block;background:var(--soft);color:var(--acc2);font-weight:700;font-size:calc(17px*var(--k));padding:6px 14px;border-radius:999px;margin-bottom:12px}
+.sl-title{font-size:calc(42px*var(--k));font-weight:800;color:var(--head);line-height:1.2;letter-spacing:-.5px}
+.sl-lead{font-size:calc(22px*var(--k));color:var(--sub);margin-top:8px;line-height:1.45}
+.sl-content{flex:1;min-height:0;display:flex;gap:28px;margin-top:22px}
+.sl-content .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+.sl-content.img-left{flex-direction:row-reverse}
+.sl-img{flex:0 0 44%;border-radius:14px;overflow:hidden;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:17px;text-align:center;position:relative;border:2px dashed transparent}
+.sl-img img{width:100%;height:100%;object-fit:var(--fit,cover);display:block}
+.sl-img.empty{border-color:var(--line)}
+.editing .sl-img.dragover{border-color:var(--ui-acc);background:#dbeafe}
+.sl-quote{flex:none;background:var(--qbg);border-left:6px solid var(--qbar);color:var(--qink);font-size:calc(20px*var(--k));padding:14px 20px;border-radius:8px;line-height:1.45}
+.sl-quote:empty{display:none}
+.editing .sl-quote:empty{display:block;min-height:50px;opacity:.5}
+.editing .sl-quote:empty::before{content:'진행자 한마디 (비우면 숨김)'}
+.sl-page{position:absolute;right:26px;bottom:14px;font-size:14px;color:var(--faint)}
+/* 단계 */
+.steps{display:flex;gap:18px;flex:1;min-height:0}
+.steps.col{flex-direction:column;gap:12px}
+.steps.col .step{flex:1 1 0;align-items:center;padding:12px 22px}
+.step{flex:1 1 0;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 26px;display:flex;gap:16px;align-items:flex-start}
+.steps:not(.col) .step{flex-direction:column;justify-content:center}
+.step .n{flex:none;width:54px;height:54px;border-radius:50%;background:var(--acc);color:#fff;font-weight:800;font-size:26px;display:flex;align-items:center;justify-content:center}
+.step .h{font-size:calc(30px*var(--k));font-weight:800;color:var(--head);line-height:1.3}
+.step .d{font-size:calc(22px*var(--k));color:var(--sub);margin-top:8px;line-height:1.45}
+/* 카드 */
+.cards{display:grid;gap:16px;flex:1;min-height:0;grid-auto-rows:1fr}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 26px;border-top:7px solid var(--acc);display:flex;flex-direction:column;justify-content:center}
+.card .h{font-size:calc(29px*var(--k));font-weight:800;color:var(--head)}
+.card .d{font-size:calc(21px*var(--k));color:var(--sub);margin-top:8px;line-height:1.45}
+/* 표지 */
+.cover{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 96px;background:var(--coverBg);color:var(--coverInk)}
+.cover .ck{font-size:22px;opacity:.85;margin-bottom:14px}
+.cover .ct{font-size:calc(66px*var(--k));font-weight:900;line-height:1.15;letter-spacing:-1px}
+.cover .cs{font-size:calc(26px*var(--k));margin-top:18px;opacity:.92;line-height:1.4}
+.cover .ci{margin-top:34px;font-size:20px;opacity:.85}
+.cover .cq{margin-top:40px;font-size:20px;background:rgba(255,255,255,.14);padding:14px 20px;border-radius:10px;max-width:900px;line-height:1.5}
+.cover .cq:empty{display:none}
+.editing .cover .cq:empty{display:block;opacity:.5}
+.editing .cover .cq:empty::before{content:'진행자 한마디 (비우면 숨김)'}
+/* 아젠다 */
+.agenda{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.ag{display:grid;grid-template-columns:200px 1fr 90px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 18px;font-size:calc(20px*var(--k))}
+.ag .t{font-weight:800;color:var(--acc2);font-variant-numeric:tabular-nums}
+.ag .n{font-weight:700;color:var(--head)}
+.ag .m{text-align:right;color:var(--sub)}
+.ag.brk{background:transparent;border-style:dashed;padding:5px 18px;font-size:calc(16px*var(--k))}
+.ag.brk .n{font-weight:400;color:var(--sub)}
+/* 쉬는 시간 */
+.brkS{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--soft);text-align:center}
+.brkS .bt{font-size:calc(72px*var(--k));font-weight:900;color:var(--head)}
+.brkS .bm{font-size:44px;font-weight:800;color:var(--acc2);margin-top:10px;font-variant-numeric:tabular-nums}
+.brkS .bl{font-size:24px;color:var(--sub);margin-top:22px}
+/* AhaSlides */
+.aha{display:flex;gap:28px;flex:1;min-height:0;margin-top:20px}
+.aha .q{flex:1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 30px;display:flex;flex-direction:column}
+.aha .qt{font-size:14px;font-weight:800;color:#fff;background:var(--acc);align-self:flex-start;padding:4px 12px;border-radius:999px}
+.aha .qq{font-size:calc(34px*var(--k));font-weight:800;color:var(--head);margin-top:16px;line-height:1.3}
+.aha .qo{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.aha .qo div{font-size:calc(20px*var(--k));background:var(--soft);border-radius:8px;padding:8px 14px;color:var(--ink)}
+.aha .join{flex:0 0 36%;background:var(--bar);color:var(--barInk);border-radius:16px;padding:26px 28px;display:flex;flex-direction:column;justify-content:center}
+.aha .join .l{font-size:18px;opacity:.85}
+.aha .join .u{font-size:30px;font-weight:800;margin-top:6px;word-break:break-all}
+.aha .join .c{font-size:64px;font-weight:900;letter-spacing:4px;margin-top:4px;font-variant-numeric:tabular-nums}
+.aha .join .a{font-size:18px;margin-top:18px;opacity:.9;line-height:1.5}
+/* 프롬프트 */
+.prm{flex:1;min-height:0;background:#0f172a;color:#e2e8f0;border-radius:14px;padding:22px 26px;font-family:Consolas,'D2Coding','Malgun Gothic',monospace;font-size:calc(17px*var(--k));line-height:1.55;white-space:pre-wrap;overflow:hidden}
+.prm-tag{font-size:16px;color:var(--sub);margin-top:10px}
+/* 이미지 한 장 */
+.fullimg{flex:1;min-height:0;margin-top:16px}
+.fullimg .sl-img{height:100%;width:100%;flex:none}
+/* 마무리 */
+.closeS{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--coverBg);color:var(--coverInk);padding:0 120px}
+.closeS .t{font-size:calc(64px*var(--k));font-weight:900}
+.closeS .m{font-size:calc(26px*var(--k));margin-top:20px;opacity:.92;line-height:1.5}
+/* 가상 이젤패드 */
+.easel{position:relative;width:100%;height:100%;background:var(--wall,#e7e2d8);display:flex;align-items:center;justify-content:center;padding:18px}
+.easel .pad{position:relative;width:100%;height:100%;background:#fffdf8;box-shadow:0 6px 18px rgba(0,0,0,.18);border-radius:3px;padding:16px 16px 12px;display:flex;flex-direction:column}
+.easel .pad::before{content:'';position:absolute;left:30%;right:30%;top:-9px;height:12px;background:#9ca3af;border-radius:4px}
+.easel .et{font-size:26px;font-weight:800;color:#1e3a8a;text-align:center;margin-bottom:8px;font-family:'Malgun Gothic',sans-serif}
+.easel .cols{flex:1;display:flex;gap:10px;min-height:0}
+.easel .colx{flex:1;min-width:0;display:flex;flex-direction:column;border-left:2px dashed #cbd5e1;padding-left:8px}
+.easel .colx:first-child{border-left:0;padding-left:0}
+.easel .ch{font-size:21px;font-weight:800;color:#b91c1c;margin-bottom:6px;border-bottom:3px solid #fca5a5;align-self:flex-start;padding:0 2px}
+.easel .notes{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start}
+.easel .pi{width:calc(50% - 5px);min-height:84px;padding:10px 11px;font-size:18px;line-height:1.3;color:#1f2937;box-shadow:1px 2px 4px rgba(0,0,0,.18);transform:rotate(var(--r,0deg))}
+.easel .colx.one .pi,.easel .cols.many .pi{width:100%}
+/* 순차 등장 */
+.sl .rv{transition:opacity .5s cubic-bezier(.2,.8,.2,1),transform .55s cubic-bezier(.2,.8,.2,1)}
+.sl .rv.hide{opacity:0;transform:translateY(46px) scale(.94)}
+.sl .rv.past{opacity:.38}
+.easel .pi.rv{transition:none}
+.easel .pi.rv.hide{opacity:0}
+.easel .pi.land{animation:piFly .75s cubic-bezier(.25,.9,.3,1) both}
+@keyframes piFly{0%{opacity:0;transform:translate(-220px,-380px) rotate(-38deg) scale(1.6);box-shadow:18px 28px 30px rgba(0,0,0,.25)}55%{opacity:1}78%{transform:translate(0,4px) rotate(calc(var(--r,0deg) + 4deg)) scale(.96);box-shadow:1px 2px 4px rgba(0,0,0,.18)}100%{opacity:1;transform:rotate(var(--r,0deg)) scale(1)}}
+/* 카드 뒤집기 */
+.cards.flip{perspective:1600px}
+.cards.flip .card{padding:0;border:0;background:none;position:relative;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.2,.8,.2,1);cursor:pointer;display:block}
+.cards.flip .card.flipped{transform:rotateY(180deg)}
+.cards.flip .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;display:flex;flex-direction:column;justify-content:center;padding:22px 26px}
+.cards.flip .front{background:var(--acc);color:#fff;align-items:center;text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.15)}
+.cards.flip .front .q{font-size:calc(80px*var(--k));font-weight:900;line-height:1}
+.cards.flip .front .fl{font-size:calc(20px*var(--k));opacity:.85;margin-top:10px}
+.cards.flip .back{background:var(--card);border:1px solid var(--line);border-top:7px solid var(--acc);transform:rotateY(180deg)}
+/* 랜덤 뽑기 */
+.draw{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;margin-top:10px}
+.dwin{width:74%;height:150px;overflow:hidden;background:var(--card);border-radius:24px;box-shadow:inset 0 8px 14px rgba(0,0,0,.08),0 8px 0 var(--acc);position:relative;border:2px solid var(--line)}
+.dwin::before,.dwin::after{content:'';position:absolute;left:0;right:0;height:34px;z-index:1;pointer-events:none}
+.dwin::before{top:0;background:linear-gradient(var(--card),transparent)}.dwin::after{bottom:0;background:linear-gradient(transparent,var(--card))}
+.dwin .reel{position:absolute;left:0;right:0;top:0}
+.dwin .reel div{height:150px;display:flex;align-items:center;justify-content:center;font-size:calc(58px*var(--k));font-weight:900;color:var(--head);text-align:center;padding:0 20px;line-height:1.15}
+.draw[data-act]{cursor:pointer}
+.dcap{font-size:20px;color:var(--sub)}
+.dres{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;min-height:40px}
+.dres span,.dchips span{background:var(--soft);color:var(--acc2);font-weight:800;border-radius:999px;padding:6px 16px;font-size:20px}
+.dres span:last-child{background:var(--acc);color:#fff}
+.dchips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:80%}
+.dchips span{font-size:17px;font-weight:600}
+/* 여정 진행바 */
+.jmini{display:inline-flex;gap:6px;align-items:center;margin-right:14px;vertical-align:middle}
+.jd{width:10px;height:10px;border-radius:50%;background:currentColor;opacity:.3;display:inline-block}
+.jd.done{opacity:.75}.jd.next{opacity:1;box-shadow:0 0 0 2px currentColor;background:transparent}
+.jd.cur{opacity:1;width:26px;border-radius:6px;animation:jgrow .9s cubic-bezier(.2,.8,.2,1) both,jpulse 1.8s .9s ease-out infinite}
+@keyframes jgrow{from{width:10px;opacity:.3}to{width:26px;opacity:1}}
+@keyframes jpulse{0%{box-shadow:0 0 0 0 currentColor}100%{box-shadow:0 0 0 9px transparent}}
+.jbig{position:relative;z-index:1;display:flex;margin-top:40px;align-items:flex-start}
+.jtrack,.jfill{position:absolute;top:19px;height:5px;border-radius:3px}
+.jtrack{background:var(--line)}
+.jfill{background:var(--acc);width:var(--to);animation:jfill 1.4s .35s cubic-bezier(.65,0,.35,1) both}
+@keyframes jfill{from{width:var(--from)}to{width:var(--to)}}
+.jbs{display:flex;flex-direction:column;align-items:center;width:150px;position:relative;color:var(--sub);font-size:17px;animation:jpop .5s calc(var(--k)*90ms) cubic-bezier(.2,1.4,.4,1) both}
+@keyframes jpop{from{opacity:0;transform:translateY(16px) scale(.8)}to{opacity:1;transform:none}}
+.jbd{width:42px;height:42px;border-radius:50%;background:var(--bg);border:4px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;margin-bottom:8px;position:relative;z-index:0}
+.jbs.done .jbd{background:var(--acc);border-color:var(--acc);color:#fff}
+.jbs.next .jbd,.jbs.cur .jbd{border-color:var(--acc);color:var(--acc2);background:var(--bg);animation:jtxt .2s 1.75s forwards,jnext 1.6s 2s ease-out infinite}
+@keyframes jtxt{to{color:#fff}}
+.jbs.next .jbd::after,.jbs.cur .jbd::after{content:'';position:absolute;inset:-4px;border-radius:50%;background:var(--acc);transform:scale(0);animation:jland .5s 1.65s cubic-bezier(.2,1.4,.4,1) both;z-index:-1}
+@keyframes jland{to{transform:scale(1)}}
+@keyframes jnext{0%{box-shadow:0 0 0 0 var(--acc)}100%{box-shadow:0 0 0 18px transparent}}
+.jbs.next,.jbs.cur{color:var(--head);font-weight:800}
+.jbl{text-align:center;line-height:1.3;padding:0 6px}
+/* 대기 화면 배경 모션 */
+.cover,.closeS,.brkS{isolation:isolate}
+.amb{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.amb i{position:absolute;width:55%;aspect-ratio:1;border-radius:50%;filter:blur(55px);opacity:.75}
+/* 표지·마무리(진한 배경): 밝은 빛 덩어리가 떠다님 */
+.cover .amb i,.closeS .amb i{mix-blend-mode:screen}
+.cover .amb .b1,.closeS .amb .b1{background:rgba(255,255,255,.55)}
+.cover .amb .b2,.closeS .amb .b2{background:var(--qbar)}
+.cover .amb .b3,.closeS .amb .b3{background:var(--acc)}
+/* 쉬는 시간(밝은 배경): 테마 색 덩어리가 떠다님 */
+.brkS .amb i{opacity:.4}
+.brkS .amb .b1{background:var(--acc)}.brkS .amb .b2{background:var(--qbar)}.brkS .amb .b3{background:var(--acc2)}
+.amb .b1{left:-15%;top:-35%;animation:amb1 9s ease-in-out infinite alternate}
+.amb .b2{right:-15%;top:-5%;animation:amb2 11s ease-in-out infinite alternate}
+.amb .b3{left:20%;bottom:-50%;animation:amb3 13s ease-in-out infinite alternate}
+@keyframes amb1{0%{transform:translate(0,0) scale(1)}50%{transform:translate(45%,30%) scale(1.25)}100%{transform:translate(85%,10%) scale(.85)}}
+@keyframes amb2{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-50%,40%) scale(.8)}100%{transform:translate(-25%,75%) scale(1.2)}}
+@keyframes amb3{0%{transform:translate(0,0) scale(1.1)}50%{transform:translate(-35%,-45%) scale(.9)}100%{transform:translate(40%,-60%) scale(1.15)}}
+.amb .grain{position:absolute;inset:0;opacity:.14;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.th .amb i,.lib-item .amb i,.ovw .amb i{animation:none}
+/* 활동 타이머 */
+.ctimer{position:fixed;right:22px;top:22px;z-index:5;background:rgba(15,23,42,.82);color:#fff;border-radius:18px;padding:10px 18px 12px;display:none;align-items:center;gap:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-family:'Malgun Gothic',sans-serif}
+.ctimer.on{display:flex}
+.ctimer .cl{font-size:13px;opacity:.75;line-height:1.3;max-width:150px}
+.ctimer .cl b{display:block;font-size:15px;opacity:1}
+.ctimer.warn{background:rgba(185,28,28,.9)}
+.ctimer.done{animation:cpulse 1s infinite}
+.ctimer.paused .odo{opacity:.5}
+@keyframes cpulse{50%{transform:scale(1.06)}}
+.odo{display:flex;font-size:52px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.odo .dg{height:1em;overflow:hidden;width:.62em;text-align:center}
+.odo .col{display:flex;flex-direction:column;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.odo .sep{width:.3em;text-align:center}
+#present.still *,#present.still *::before,#present.still *::after{animation:none!important;transition:none!important}
+/* 장면 전환 (직접 구현) */
+#pScale{width:1280px;height:720px;overflow:hidden}
+#pScale .pg{position:absolute;left:0;top:0;width:1280px;height:720px}
+.pg.in-slide{animation:inSlide .6s cubic-bezier(.2,.8,.2,1) both}
+.pg.out-slide{animation:outSlide .6s cubic-bezier(.2,.8,.2,1) both}
+.pg.in-slide-back{animation:inSlideB .6s cubic-bezier(.2,.8,.2,1) both}
+.pg.out-slide-back{animation:outSlideB .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes inSlide{from{transform:translateX(100%)}to{transform:none}}
+@keyframes outSlide{from{transform:none}to{transform:translateX(-35%);opacity:.2}}
+@keyframes inSlideB{from{transform:translateX(-100%)}to{transform:none}}
+@keyframes outSlideB{from{transform:none}to{transform:translateX(35%);opacity:.2}}
+.pg.in-fade,.pg.in-fade-back{animation:inFade .55s ease both}
+.pg.out-fade,.pg.out-fade-back{animation:outFade .55s ease both}
+@keyframes inFade{from{opacity:0}to{opacity:1}}
+@keyframes outFade{from{opacity:1}to{opacity:0}}
+.pg.in-zoom,.pg.in-zoom-back{animation:inZoom .6s cubic-bezier(.2,.8,.2,1) both}
+.pg.out-zoom,.pg.out-zoom-back{animation:outZoom .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes inZoom{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
+@keyframes outZoom{from{opacity:1;transform:none}to{opacity:0;transform:scale(.9)}}
+.pg[class*="out-"]{z-index:0}.pg[class*="in-"]{z-index:1}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast"></div>
+<script id="ws-data" type="application/json">{"version": 1, "meta": {"id": "sample01", "title": "가상 · 새 팀 원팀 워크샵", "date": "", "start": "13:00", "end": "17:00", "audience": "두 팀이 합쳐진 새 팀 16명 · 4인 1조", "theme": "coral", "font": "malgun", "ahaUrl": "ahaslides.com/", "ahaCode": "TEAM1", "ahaNote": "휴대폰 브라우저에 주소를 입력하고 코드를 넣어 주세요. 모든 응답은 익명이에요.", "journey": true}, "slides": [{"type": "cover", "info": "13:00 ~ 17:00 · 4시간 · 16명 4개 조", "title": "새 팀 원팀 워크샵", "lead": "처음 만난 동료에서, 내일 함께 일할 동료로", "quote": "오늘은 잘잘못을 따지는 자리가 아니에요. 서로를 알아가는 날이에요."}, {"type": "agenda", "session": "오프닝", "title": "오늘의 일정"}, {"type": "rules", "session": "오프닝", "activity": "오프닝", "minutes": 10, "title": "오늘의 그라운드룰", "lead": "편하게 말할 수 있도록 함께 지켜요", "items": [{"h": "직급 대신 닉네임", "d": "오늘은 모두 같은 참가자예요"}, {"h": "틀린 답은 없어요", "d": "\"그건 안 돼요\" 대신 \"거기에 더하면?\""}, {"h": "끝까지 듣기", "d": "고개 끄덕임과 맞장구로 힘을 보태요"}, {"h": "폰은 잠시 내려두기", "d": "AhaSlides 쓸 때만 꺼내요"}], "quote": "오늘은 정답을 찾는 날이 아니라, 서로의 생각을 꺼내는 날이에요."}, {"type": "aha", "session": "세션 1 · 서로 알기", "activity": "익명 체크인", "minutes": 10, "title": "지금 내 마음은?", "qtype": "Word Cloud", "question": "새 팀이 된 지금, 내 기분을 한 단어로?"}, {"type": "steps", "session": "세션 1 · 서로 알기", "activity": "짝꿍 인터뷰", "minutes": 20, "title": "짝꿍을 인터뷰해요", "lead": "원래 다른 팀이었던 사람과 짝을 지어요", "items": [{"h": "짝 맺기", "d": "조 안에서 원래 팀이 다른 두 사람끼리"}, {"h": "업무 밖 질문 3개", "d": "주말엔? 요즘 빠진 것은? 최애 점심은?"}, {"h": "짝 대신 소개하기", "d": "들은 이야기로 1분 소개"}], "quote": "메모하면서 들으면 소개가 쉬워져요.", "reveal": "build"}, {"type": "break", "session": "쉬는 시간", "minutes": 10, "title": "Break Time", "lead": "다음은 팀빌딩! 몸을 쓸 준비를 해요"}, {"type": "steps", "session": "세션 2 · 팀빌딩", "activity": "풍선탑 쌓기", "minutes": 40, "title": "협력의 풍선탑", "lead": "조별로 가장 높은 풍선탑을 세워요", "layout": "img-right", "items": [{"h": "전략 회의 · 5분", "d": "풍선을 만지지 않고 계획만"}, {"h": "빌딩 · 20분", "d": "풍선 40개와 테이프 1개"}, {"h": "측정과 시상 · 15분", "d": "가장 높은 탑이 우승, 커피쿠폰"}], "reveal": "build"}, {"type": "rules", "session": "세션 2 · 팀빌딩", "activity": "풍선탑 쌓기", "minutes": 0, "title": "풍선탑 규칙", "items": [{"h": "벽·천장 금지", "d": "탑은 스스로 서 있어야 해요"}, {"h": "측정 10초", "d": "손을 떼고 10초 버티면 인정"}, {"h": "준비물만", "d": "풍선과 테이프 외 사용 금지"}], "quote": "끝나면 바로 커피 타임이에요!"}, {"type": "break", "session": "쉬는 시간", "minutes": 15, "title": "Coffee Time", "lead": "1등 조는 커피쿠폰! 나머지 조는 가위바위보로 커피 주문"}, {"type": "draw", "session": "쉬는 시간", "activity": "럭키 드로우", "minutes": 0, "title": "럭키 드로우!", "lead": "커피 타임이 끝나기 전에 돌아온 분 중 한 명에게 선물", "items": [{"h": "용감한 세종대왕"}, {"h": "수줍은 아이언맨"}, {"h": "졸린 이순신"}, {"h": "배고픈 셜록"}, {"h": "행복한 퀴리 부인"}], "removeDrawn": true}, {"type": "steps", "session": "세션 3 · 우리 일 들여다보기", "activity": "Rose Thorn Bud", "minutes": 30, "title": "우리의 Rose · Thorn · Bud", "lead": "합쳐진 지금의 일하는 방식을 세 가지로 나눠 봐요", "items": [{"h": "Rose (강점)", "d": "잘 되고 있는 것"}, {"h": "Thorn (고충)", "d": "힘들고 막히는 것"}, {"h": "Bud (기회)", "d": "키워 볼 만한 싹"}], "quote": "포스트잇 한 장에 하나씩, 5분 동안 혼자 써요."}, {"type": "output", "session": "세션 3 · 우리 일 들여다보기", "activity": "Rose Thorn Bud", "minutes": 0, "title": "결과물은 이런 모습이에요", "easel": {"title": "우리 조 Rose · Thorn · Bud (예시)", "cols": [{"h": "Rose", "notes": ["서로 묻기 편한 분위기", "회의가 짧아짐"]}, {"h": "Thorn", "notes": ["요청이 메신저에 흩어짐", "두 팀 보고 양식이 달라 헷갈림"]}, {"h": "Bud", "notes": ["주간 공유 15분", "공통 양식 하나로"]}]}, "items": [{"h": "한 장에 하나", "d": "짧은 문장으로"}, {"h": "붙이고 설명", "d": "1인 4분"}], "reveal": "build"}, {"type": "break", "session": "쉬는 시간", "minutes": 10, "title": "Break Time", "lead": "다음 세션은 제시간에 시작해요 · 럭키 드로우 있어요"}, {"type": "rules", "session": "세션 4 · 우리의 1인치 룰", "activity": "1인치 룰", "minutes": 5, "title": "바꿀 수 있는 1인치에 집중해요", "items": [{"h": "통제 밖", "d": "조직 개편, 인력 충원, 평가 제도 → 오늘은 다루지 않아요", "f": "밖"}, {"h": "내가 바꿀 수 있는 것", "d": "내일 보낼 메신저 첫 문장 같은 행동", "f": "안"}], "reveal": "flip"}, {"type": "prompt", "session": "세션 4 · 우리의 1인치 룰", "activity": "AI 발산", "minutes": 15, "title": "AI에게 이렇게 물어보세요", "lead": "빈칸만 우리 조 Thorn으로 바꿔서 쓰세요", "prompt": "# 역할\n너는 조직 협업 문화 설계 전문가야.\n\n# 상황\n두 팀이 하나로 합쳐졌고, {우리 조가 고른 Thorn} 때문에 어려움을 겪고 있어.\n\n# 요청\n내일부터 바로 할 수 있는 작은 행동 규칙을 5개 제안해줘.\n\n# 조건\n- 한 문장, \"~한다\" 형태\n- 비용이나 제도 변경 없이", "tag": "프롬프트 페이지 · 공유 1"}, {"type": "output", "session": "세션 4 · 우리의 1인치 룰", "activity": "1인치 룰 확정", "minutes": 25, "title": "1인치 룰, 이런 모습이에요", "lead": "조별로 2~3개를 정해요", "easel": {"title": "우리 조 1인치 룰 (예시)", "cols": [{"h": "Rule 1 · 말머리", "notes": ["[긴급] [오늘] [이번주] 말머리 붙이기"]}, {"h": "Rule 2 · 첫 문장", "notes": ["요청 전에 \"지금 괜찮으세요?\" 한 줄"]}, {"h": "Rule 3 · 답장", "notes": ["바로 못 하면 \"확인했어요, 3시까지\" 먼저"]}]}, "items": [{"h": "행동으로", "d": "\"잘하자\"가 아니라 \"~한다\""}, {"h": "내일부터", "d": "바로 할 수 있는 것만"}], "reveal": "build"}, {"type": "break", "session": "쉬는 시간", "minutes": 10, "title": "Break Time", "lead": "다음은 갤러리 워크! 다른 조의 1인치 룰을 보러 가요"}, {"type": "steps", "session": "세션 5 · 공유", "activity": "갤러리 워크", "minutes": 20, "title": "갤러리 워크", "lead": "다른 조의 1인치 룰을 돌며 보태요", "items": [{"h": "돌아보기 · 12분", "d": "포스트잇으로 조언·질문 남기기 (비판보다 보완)"}, {"h": "도트 투표 · 5분", "d": "1인 스티커 5개, 한 항목에 최대 3개"}, {"h": "돌아와서 · 3분", "d": "도움 된 조언 1개 고르기"}], "reveal": "build"}, {"type": "aha", "session": "마무리", "activity": "오늘의 한마디", "minutes": 10, "title": "오늘의 한마디", "qtype": "Word Cloud", "question": "오늘 가장 기억에 남는 한마디는?"}, {"type": "aha", "session": "마무리", "activity": "체크아웃 & 익명 만족도 조사", "minutes": 5, "title": "체크아웃 & 익명 만족도 조사", "qtype": "Open Ended", "question": "오늘 워크샵에서 좋았던 점, 아쉬운 점, 바라는 점을 자유롭게 적어 주세요. 모든 응답은 익명이에요.", "options": []}, {"type": "closing", "title": "수고하셨습니다", "lead": "내일 메신저 첫 문장부터, 오늘 정한 1인치 룰 하나를 실천해 보세요"}]}</script>
+<script id="app-js">
+(function(){
+'use strict';
+/* ---------------- 테마 ---------------- */
+const THEMES={
+  sky:{name:'스카이 (기본)',bg:'#ffffff',ink:'#0f172a',head:'#0c4a6e',sub:'#475569',faint:'#94a3b8',acc:'#0284c7',acc2:'#0369a1',soft:'#e0f2fe',card:'#f8fbff',line:'#bae6fd',bar:'#0c4a6e',barInk:'#ffffff',qbg:'#fffbeb',qbar:'#fcd34d',qink:'#78350f',coverBg:'linear-gradient(135deg,#0c4a6e,#0284c7)',coverInk:'#ffffff'},
+  coral:{name:'웜 코랄 (팀빌딩)',bg:'#fffaf6',ink:'#1f1a17',head:'#9a3412',sub:'#57534e',faint:'#a8a29e',acc:'#f97316',acc2:'#c2410c',soft:'#ffedd5',card:'#ffffff',line:'#fed7aa',bar:'#7c2d12',barInk:'#fff7ed',qbg:'#fef9c3',qbar:'#eab308',qink:'#713f12',coverBg:'linear-gradient(135deg,#9a3412,#fb923c)',coverInk:'#ffffff'},
+  forest:{name:'포레스트 (성장·회고)',bg:'#fbfdf9',ink:'#14201a',head:'#14532d',sub:'#4b5b52',faint:'#9aa8a0',acc:'#16a34a',acc2:'#15803d',soft:'#dcfce7',card:'#ffffff',line:'#bbf7d0',bar:'#14532d',barInk:'#f0fdf4',qbg:'#fefce8',qbar:'#a3e635',qink:'#3f6212',coverBg:'linear-gradient(135deg,#14532d,#22c55e)',coverInk:'#ffffff'},
+  midnight:{name:'미드나잇 (AI·전략)',bg:'#0b1020',ink:'#e5e7eb',head:'#f8fafc',sub:'#a5b4fc',faint:'#64748b',acc:'#8b5cf6',acc2:'#c4b5fd',soft:'#1e1b4b',card:'#111833',line:'#312e81',bar:'#020617',barInk:'#c7d2fe',qbg:'#1e1b4b',qbar:'#a78bfa',qink:'#ede9fe',coverBg:'radial-gradient(circle at 20% 20%,#4c1d95,#020617 70%)',coverInk:'#ffffff'},
+  pastel:{name:'파스텔 (공감·대화)',bg:'#fdfbff',ink:'#2e2a3a',head:'#6d28d9',sub:'#6b6478',faint:'#b2abc0',acc:'#ec4899',acc2:'#be185d',soft:'#fce7f3',card:'#ffffff',line:'#f5d0fe',bar:'#f5d0fe',barInk:'#581c87',qbg:'#ecfeff',qbar:'#67e8f9',qink:'#155e75',coverBg:'linear-gradient(135deg,#f9a8d4,#c4b5fd)',coverInk:'#3b0764'},
+  mono:{name:'모노 (격식)',bg:'#ffffff',ink:'#111111',head:'#111111',sub:'#4b5563',faint:'#9ca3af',acc:'#111111',acc2:'#111111',soft:'#f3f4f6',card:'#fafafa',line:'#d1d5db',bar:'#111111',barInk:'#ffffff',qbg:'#f3f4f6',qbar:'#111111',qink:'#111111',coverBg:'#111111',coverInk:'#ffffff'}
+};
+const FONTS={'malgun':"'Malgun Gothic','Apple SD Gothic Neo',sans-serif",'batang':"'Batang','AppleMyungjo',serif",'gulim':"'Gulim','Malgun Gothic',sans-serif"};
+const TYPES={cover:'표지',agenda:'아젠다 (자동)',steps:'단계 안내',rules:'규칙·카드',output:'결과물 예시',aha:'AhaSlides 질문',prompt:'AI 프롬프트',draw:'랜덤 뽑기',break:'쉬는 시간',image:'이미지 한 장',closing:'마무리'};
+const QTYPES=['Open Ended','Brainstorm','Word Cloud','Poll (객관식)','Scales (점수)'];
+const NOTE_COLORS=['#fef08a','#fbcfe8','#bbf7d0','#bfdbfe','#fed7aa'];
+
+/* ---------------- 유틸 ---------------- */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const toMin=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(t||'').trim());return m?(+m[1])*60+(+m[2]):null};
+const fmt=m=>{m=Math.round(m);const h=Math.floor(m/60),mm=((m%60)+60)%60;return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0')};
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),1800)}
+const MQ=matchMedia('(max-width:820px)');const isMobile=()=>MQ.matches;
+function fieldLabel(f){const m=f.match(/^(items|options)\.(\d+)(?:\.(h|d))?$/);if(m){const n=+m[2]+1;return m[1]==='options'?`보기 ${n}`:`${n}번 ${m[3]==='d'?'설명':'제목'}`}
+  return ({title:'제목',lead:'안내 문장',quote:'진행자 한마디',info:'표지 정보',question:'질문',prompt:'프롬프트',tag:'꼬리표','easel.title':'이젤패드 제목'})[f]||f}
+function getPath(o,p){return p.split('.').reduce((a,k)=>a==null?a:a[k],o)}
+function setPath(o,p,v){const ks=p.split('.');let a=o;for(let i=0;i<ks.length-1;i++){if(a[ks[i]]==null)a[ks[i]]=/^\d+$/.test(ks[i+1])?[]:{};a=a[ks[i]]}a[ks[ks.length-1]]=v}
+function download(name,text,type){const b=new Blob([text],{type:type||'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function copyText(t){if(navigator.clipboard&&window.isSecureContext!==false){navigator.clipboard.writeText(t).then(()=>toast('복사했어요'),()=>fallbackCopy(t))}else fallbackCopy(t)}
+function fallbackCopy(t){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('복사했어요')}catch(e){toast('복사 실패: 직접 선택해서 복사하세요')}ta.remove()}
+
+/* ---------------- 문서 모델 ---------------- */
+function newSlide(type,o){
+  const base={id:uid(),type,session:'',activity:'',minutes:0,title:'',lead:'',quote:'',layout:'text',k:1,img:'',fit:'cover',hidden:false,note:''};
+  const d={
+    cover:{title:'워크샵 제목',lead:'부제목',info:'일시 · 장소 · 대상'},
+    agenda:{title:'오늘의 일정'},
+    steps:{title:'활동 이름',lead:'이 활동에서 할 일',items:[{h:'첫 번째',d:'설명'},{h:'두 번째',d:'설명'},{h:'세 번째',d:'설명'}]},
+    rules:{title:'규칙',lead:'',items:[{h:'규칙 1',d:'설명'},{h:'규칙 2',d:'설명'},{h:'규칙 3',d:'설명'}]},
+    output:{title:'결과물은 이런 모습이에요',lead:'',layout:'img-right',easel:{title:'우리 조 결과물',cols:[{h:'항목 1',notes:['예시 1','예시 2']},{h:'항목 2',notes:['예시 3']}]},items:[{h:'이렇게 써요',d:'설명'}]},
+    aha:{title:'익명으로 답해 주세요',qtype:'Open Ended',question:'질문을 입력하세요',options:[]},
+    prompt:{title:'AI에게 이렇게 물어보세요',lead:'프롬프트 페이지에서 복사해서 쓰세요',prompt:'# 역할\n\n# 상황\n\n# 요청\n\n# 조건\n',tag:'프롬프트 페이지 · 공유 1'},
+    break:{title:'Break Time',session:'쉬는 시간',minutes:10,lead:'다음 세션은 제시간에 시작해요'},
+    image:{title:'',layout:'full'},
+    draw:{title:'누가 뽑힐까요?',lead:'',items:[{h:'1조'},{h:'2조'},{h:'3조'},{h:'4조'}],removeDrawn:true},
+    closing:{title:'수고하셨습니다',lead:'오늘 정한 것 하나를 내일 실천해 보세요'}
+  }[type]||{};
+  return Object.assign(base,clone(d),o||{});
+}
+function blankDoc(){
+  return {version:1,meta:{id:uid(),savedAt:0,title:'새 워크샵',date:'',start:'13:00',end:'17:00',audience:'',theme:'sky',font:'malgun',ahaUrl:'ahaslides.com/',ahaCode:'',ahaNote:'휴대폰 브라우저에 주소를 입력하고 코드를 넣어 주세요. 모든 응답은 익명이에요.'},slides:[newSlide('cover'),newSlide('agenda',{session:'오프닝'})]};
+}
+function normalize(d){
+  if(!d||!Array.isArray(d.slides))throw new Error('slides 배열이 없어요');
+  const b=blankDoc();d.meta=Object.assign(b.meta,d.meta||{});if(!d.meta.id)d.meta.id=uid();
+  d.slides=d.slides.map(s=>{const t=TYPES[s.type]?s.type:'steps';const n=newSlide(t);return Object.assign(n,s,{id:s.id||uid(),type:t,minutes:+s.minutes||0})});
+  return d;
+}
+
+/* ---------------- 시간 계산 ---------------- */
+function computeTiming(d){
+  const per=[];let t=toMin(d.meta.start);if(t==null)t=0;let cur=null;
+  d.slides.forEach((s,i)=>{
+    if(s.hidden){per.push(null);return}
+    const m=Math.max(0,+s.minutes||0);
+    if(m>0||!cur){cur={start:t,end:t+m,min:m,first:i,label:s.activity||s.title||TYPES[s.type]};t=cur.end}
+    per.push({slot:cur});
+  });
+  // 세션 묶기
+  const sessions=[];let last=null;
+  d.slides.forEach((s,i)=>{
+    if(!per[i])return;
+    const name=(s.session||'').trim();
+    if(last&&last.name===name){last.end=Math.max(last.end,per[i].slot.end);last.idx.push(i)}
+    else{last={name,start:per[i].slot.start,end:per[i].slot.end,idx:[i],isBreak:s.type==='break'};sessions.push(last)}
+    per[i].sess=last;
+  });
+  sessions.forEach(x=>x.min=x.end-x.start);
+  return {per,sessions,end:t,start:toMin(d.meta.start)||0};
+}
+function checks(d,tm){
+  const out=[];const target=toMin(d.meta.end);
+  if(toMin(d.meta.start)==null)out.push(['b','시작 시각 형식이 맞지 않아요 (예: 13:00)']);
+  if(target!=null){
+    const gap=target-tm.end;
+    if(gap<0)out.push(['b',`목표 종료(${d.meta.end})보다 ${-gap}분 늦게 끝나요`]);
+    else if(gap<20)out.push(['w',`여유가 ${gap}분뿐이에요. 약 30분 일찍 끝낼 수 있게 숨은 여유를 확인하세요 (R-07)`]);
+    else out.push(['o',`목표보다 ${gap}분 일찍 끝나요`]);
+  }
+  // 쉬는 시간 없이 50분 넘게 이어지는 구간, 너무 짧은 쉬는 시간 (R-22)
+  const slots=[];const seen=new Set();tm.per.forEach((p,i)=>{if(p&&!seen.has(p.slot)){seen.add(p.slot);slots.push({slot:p.slot,s:d.slides[i]})}});
+  const runs=[];let cur=null;
+  slots.forEach(({slot,s})=>{
+    if(s.type==='break'){
+      if(slot.min<10)out.push(['w',`${fmt(slot.start)} 쉬는 시간이 ${slot.min}분이에요. 10~20분은 주세요 (R-22)`]);
+      cur=null;return}
+    if(!cur){cur={start:slot.start,min:0};runs.push(cur)}
+    cur.min+=slot.min;
+  });
+  runs.filter(r=>r.min>50).forEach(r=>out.push(['w',`${fmt(r.start)}부터 ${r.min}분 동안 쉬는 시간이 없어요. 50분 안에 끊고 10~20분 쉬기 (R-22)`]));
+  // 빈 슬라이드
+  d.slides.forEach((s,i)=>{if(!s.hidden&&s.type==='aha'&&!d.meta.ahaCode)out.push(['w',`${i+1}번 AhaSlides 슬라이드: 접속 코드가 비어 있어요 (워크샵 정보에서 입력)`])});
+  return out.filter((x,i,a)=>a.findIndex(y=>y[1]===x[1])===i).slice(0,8);
+}
+
+/* ---------------- 슬라이드 렌더링 ---------------- */
+function themeVars(d,s){
+  const th=THEMES[d.meta.theme]||THEMES.sky;
+  const v=Object.entries(th).filter(([k])=>k!=='name').map(([k,x])=>`--${k}:${x}`).join(';');
+  return v+`;--font:${FONTS[d.meta.font]||FONTS.malgun};--k:${s.k||1};--fit:${s.fit||'cover'}`;
+}
+function ed(f,val,tag,cls){tag=tag||'div';return `<${tag} class="${cls||''}" data-f="${f}">${esc(val)}</${tag}>`}
+function imgSlot(s){
+  if(s.img)return `<div class="sl-img" data-slot="1"><img src="${s.img}" alt=""></div>`;
+  return `<div class="sl-img empty" data-slot="1">이미지를 끌어다 놓거나<br>붙여넣기 (Ctrl+V)</div>`;
+}
+function easelHTML(e){
+  e=e||{cols:[]};const cols=(e.cols||[]).filter(c=>c);
+  const one=cols.length===1?' one':'';
+  let ci=0;
+  const colsH=cols.map((c,i)=>`<div class="colx${one}"><div class="ch">${esc(c.h)}</div><div class="notes">${(c.notes||[]).map((n,j)=>{const col=NOTE_COLORS[(i+j*2)%NOTE_COLORS.length];const r=((i*7+j*13)%5-2)*0.8;return `<div class="pi" style="background:${col};--r:${r}deg">${esc(n)}</div>`}).join('')}</div></div>`).join('');
+  return `<div class="easel"><div class="pad">${e.title?`<div class="et">${esc(e.title)}</div>`:''}<div class="cols${cols.length>=3?' many':''}">${colsH}</div></div></div>`;
+}
+function mainSessions(tm){const seen=new Set();return tm.sessions.filter(x=>x.name&&!x.isBreak&&x.min>0&&!seen.has(x.name)&&seen.add(x.name))}
+function journeyHTML(tm,i,big){
+  const ms=mainSessions(tm);if(ms.length<2)return '';
+  const p=tm.per[i];const t=p?p.slot.start:0;
+  // 현재 세션: 이 슬라이드의 세션. 쉬는 시간이면 다음 세션을 "다음"으로 표시
+  let cur=p&&p.sess&&!p.sess.isBreak?ms.findIndex(x=>x.name===p.sess.name):-1;
+  let next=-1;if(cur<0){next=ms.findIndex(x=>x.start>=t);}
+  const dots=ms.map((x,k)=>{const st=k===cur?'cur':(k===next?'next':((cur>=0?k<cur:(next<0||k<next))?'done':''));return big?`<div class="jbs ${st}" style="--k:${k}"><div class="jbd">${k+1}</div><div class="jbl">${esc(x.name.replace(/^세션\s*\d+\s*·\s*/,''))}</div></div>`:`<span class="jd ${st}" title="${esc(x.name)}"></span>`}).join('');
+  if(!big)return `<span class="jmini">${dots}</span>`;
+  const W=150,n=ms.length,target=cur>=0?cur:(next>=0?next:n-1),from=Math.max(0,target-1);
+  return `<div class="jbig" style="width:${n*W}px"><div class="jtrack" style="left:${W/2}px;width:${(n-1)*W}px"></div><div class="jfill" style="left:${W/2}px;--from:${from*W}px;--to:${target*W}px"></div>${dots}</div>`;
+}
+function headerHTML(d,s,i,tm){
+  const p=tm.per[i];let right='';
+  if(p&&p.sess&&p.sess.name)right=`${esc(p.sess.name)}${p.sess.min?` · ${fmt(p.sess.start)}~${fmt(p.sess.end)} · ${p.sess.min}분`:''}`;
+  return `<div class="sl-top"><span class="w">${esc(d.meta.title)}</span><span class="s">${d.meta.journey?journeyHTML(tm,i,false):''}${right}</span></div>`;
+}
+function ambientHTML(d){return d.meta.bgMotion===false?'':'<div class="amb"><i class="b1"></i><i class="b2"></i><i class="b3"></i><div class="grain"></div></div>'}
+const isEditing=()=>document.body.classList.contains('editing');
+function kickHTML(s,i,tm){
+  const p=tm.per[i];if(!p||!p.slot.min)return s.activity?`<div class="sl-kick">${esc(s.activity)}</div>`:'';
+  return `<div class="sl-kick">${fmt(p.slot.start)}~${fmt(p.slot.end)} · ${p.slot.min}분${s.activity?' · '+esc(s.activity):''}</div>`;
+}
+function itemsHTML(s,kind,hasImg){
+  const it=s.items||[];
+  if(kind==='steps'){
+    const col=hasImg||it.length>4;
+    return `<div class="steps${col?' col':''}">${it.map((x,j)=>`<div class="step"><div class="n">${j+1}</div><div>${ed(`items.${j}.h`,x.h,'div','h')}${x.d||!col?ed(`items.${j}.d`,x.d,'div','d'):''}</div></div>`).join('')}</div>`;
+  }
+  const n=it.length;const cols=hasImg?(n>2?2:1):(n<=3?n:(n===4?2:3));
+  const grid=`grid-template-columns:repeat(${Math.max(1,cols)},1fr)`;
+  if(s.reveal==='flip'&&kind==='rules'&&!isEditing()){
+    return `<div class="cards flip" style="${grid}">${it.map((x,j)=>`<div class="card" data-act="flip"><div class="face front"><div class="q">${esc(x.f||'?')}</div><div class="fl">${j+1}번 카드</div></div><div class="face back"><div class="h">${esc(x.h)}</div><div class="d">${esc(x.d)}</div></div></div>`).join('')}</div>`;
+  }
+  return `<div class="cards" style="${grid}">${it.map((x,j)=>`<div class="card">${ed(`items.${j}.h`,x.h,'div','h')}${ed(`items.${j}.d`,x.d,'div','d')}</div>`).join('')}</div>`;
+}
+function drawHTML(s){
+  const c=(s.items||[]).map(x=>x.h).filter(Boolean);
+  if(isEditing())return `<div class="draw"><div class="dwin"><div class="reel"><div>${esc(c[0]||'후보를 넣으세요')}</div></div></div><div class="dchips">${c.map(x=>`<span>${esc(x)}</span>`).join('')}</div><div class="dcap">발표 중 Enter 또는 창을 클릭하면 돌아가요${s.removeDrawn?' · 뽑힌 후보는 다음에서 빠져요':''}</div></div>`;
+  return `<div class="draw" data-act="draw"><div class="dwin"><div class="reel"><div>${esc('? ? ?')}</div></div></div><div class="dcap">Enter 또는 클릭해서 돌리기</div><div class="dres"></div></div>`;
+}
+function renderSlide(d,i,tm,pageCount){
+  const s=d.slides[i];const vars=themeVars(d,s);
+  const page=`<div class="sl-page">${i+1} / ${pageCount}</div>`;
+  let inner='';
+  const withImg=c=>{
+    const L=s.layout||'text';
+    if(L==='text')return `<div class="sl-content"><div class="txt">${c}</div></div>`;
+    return `<div class="sl-content ${L==='img-left'?'img-left':''}"><div class="txt">${c}</div>${imgSlot(s)}</div>`;
+  };
+  switch(s.type){
+    case 'cover':
+      inner=`<div class="cover">${ambientHTML(d)}${ed('info',s.info,'div','ck')}${ed('title',s.title,'div','ct')}${ed('lead',s.lead,'div','cs')}${ed('quote',s.quote,'div','cq')}</div>`;break;
+    case 'agenda':{
+      const rows=tm.sessions.filter(x=>x.name&&x.min>0).map(x=>`<div class="ag${x.isBreak?' brk':''}"><span class="t">${fmt(x.start)} ~ ${fmt(x.end)}</span><span class="n">${esc(x.name)}</span><span class="m">${x.min}분</span></div>`).join('');
+      inner=headerHTML(d,s,i,tm)+`<div class="sl-body">${ed('title',s.title,'div','sl-title')}<div class="agenda">${rows||'<div class="sl-lead">슬라이드에 세션 이름과 분을 넣으면 자동으로 채워져요</div>'}</div></div>`;break;}
+    case 'steps':case 'rules':{
+      const hasImg=(s.layout||'text')!=='text';
+      inner=headerHTML(d,s,i,tm)+`<div class="sl-body">${kickHTML(s,i,tm)}${ed('title',s.title,'div','sl-title')}${s.lead||document.body.classList.contains('editing')?ed('lead',s.lead,'div','sl-lead'):''}${withImg(itemsHTML(s,s.type,hasImg)+ed('quote',s.quote,'div','sl-quote'))}</div>`;break;}
+    case 'output':{
+      const L=s.layout==='text'?'img-right':(s.layout||'img-right');
+      const visual=s.img?`<div class="sl-img" data-slot="1"><img src="${s.img}" alt=""></div>`:`<div class="sl-img" data-slot="1" style="flex-basis:${L==='full'?'100%':'56%'};background:none">${easelHTML(s.easel)}</div>`;
+      const txt=L==='full'?'':`<div class="txt">${itemsHTML(s,'rules',true)}${ed('quote',s.quote,'div','sl-quote')}</div>`;
+      inner=headerHTML(d,s,i,tm)+`<div class="sl-body">${kickHTML(s,i,tm)}${ed('title',s.title,'div','sl-title')}${s.lead?ed('lead',s.lead,'div','sl-lead'):''}<div class="sl-content ${L==='img-left'?'img-left':''}">${txt}${visual}</div></div>`;break;}
+    case 'aha':{
+      const opts=(s.options||[]).filter(Boolean);
+      inner=headerHTML(d,s,i,tm)+`<div class="sl-body">${kickHTML(s,i,tm)}${ed('title',s.title,'div','sl-title')}<div class="aha"><div class="q"><span class="qt">AhaSlides · ${esc(s.qtype)}</span>${ed('question',s.question,'div','qq')}${opts.length?`<div class="qo">${opts.map((o,j)=>`<div data-f="options.${j}">${esc(o)}</div>`).join('')}</div>`:''}${ed('quote',s.quote,'div','sl-quote')}</div><div class="join"><div class="l">접속 주소</div><div class="u">${esc(d.meta.ahaUrl||'')}</div><div class="l" style="margin-top:14px">코드</div><div class="c">${esc(d.meta.ahaCode||'----')}</div><div class="a">${esc(d.meta.ahaNote||'')}</div></div></div></div>`;break;}
+    case 'prompt':
+      inner=headerHTML(d,s,i,tm)+`<div class="sl-body">${kickHTML(s,i,tm)}${ed('title',s.title,'div','sl-title')}${ed('lead',s.lead,'div','sl-lead')}<div class="sl-content"><div class="txt">${ed('prompt',s.prompt,'div','prm')}${ed('tag',s.tag,'div','prm-tag')}</div>${(s.layout||'text')!=='text'?imgSlot(s):''}</div></div>`;break;
+    case 'break':
+      inner=`<div class="brkS">${ambientHTML(d)}${ed('title',s.title,'div','bt')}<div class="bm">${s.minutes?`${s.minutes}분`:''}${tm.per[i]&&s.minutes?` · ${fmt(tm.per[i].slot.end)} 다시 시작`:''}</div>${ed('lead',s.lead,'div','bl')}${d.meta.journey?journeyHTML(tm,i,true):''}</div>`;break;
+    case 'draw':
+      inner=headerHTML(d,s,i,tm)+`<div class="sl-body">${kickHTML(s,i,tm)}${ed('title',s.title,'div','sl-title')}${s.lead||isEditing()?ed('lead',s.lead,'div','sl-lead'):''}${drawHTML(s)}</div>`;break;
+    case 'image':
+      inner=headerHTML(d,s,i,tm)+`<div class="sl-body">${s.title||document.body.classList.contains('editing')?ed('title',s.title,'div','sl-title'):''}<div class="fullimg">${imgSlot(s)}</div></div>`;break;
+    case 'closing':
+      inner=`<div class="closeS">${ambientHTML(d)}${ed('title',s.title,'div','t')}${ed('lead',s.lead,'div','m')}</div>`;break;
+  }
+  return `<div class="sl" style="${vars}">${inner}${s.type==='cover'||s.type==='closing'||s.type==='break'?'':page}</div>`;
+}
+
+/* ---------------- 상태 ---------------- */
+const KEY='ws_studio_doc_',LASTKEY='ws_studio_last',LIBKEY='ws_studio_lib_v1';
+let doc,sel=0,hist=[],fut=[],tm,quotaWarned=false;
+function save(){
+  try{doc.meta.savedAt=Date.now();localStorage.setItem(KEY+doc.meta.id,JSON.stringify(doc));localStorage.setItem(LASTKEY,doc.meta.id)}
+  catch(e){if(!quotaWarned){quotaWarned=true;toast('브라우저 임시 저장 공간이 꽉 찼어요 (이미지가 많음). 자주 "HTML로 저장" 하세요')}}
+}
+function snap(){hist.push(JSON.stringify(doc));if(hist.length>80)hist.shift();fut=[]}
+function undo(){if(!hist.length)return;fut.push(JSON.stringify(doc));doc=JSON.parse(hist.pop());sel=Math.min(sel,doc.slides.length-1);renderAll();toast('되돌렸어요')}
+function redo(){if(!fut.length)return;hist.push(JSON.stringify(doc));doc=JSON.parse(fut.pop());sel=Math.min(sel,doc.slides.length-1);renderAll()}
+function cur(){return doc.slides[sel]}
+
+/* ---------------- 화면 구성 ---------------- */
+function shell(){
+  $('#root').innerHTML=`<div id="app">
+  <div id="topbar">
+    <span class="brand">워크샵 스튜디오</span>
+    <button id="bNew">새로 만들기</button>
+    <button id="bImport">원본 가져오기</button>
+    <button id="bExportJson">원본 보기</button>
+    <button id="bSave" class="pri">HTML로 저장</button>
+    <button id="bAha">AhaSlides 목록</button>
+    <button id="bPrompts">프롬프트 목록</button>
+    <button id="bLib">활동 라이브러리</button>
+    <button id="bAll">한눈에 보기</button>
+    <span class="sp"></span>
+    <span class="time" id="tSum"></span>
+    <button id="bRehearse">리허설</button>
+    <button id="bPresent" class="pri">발표 ▶</button>
+  </div>
+  <div id="main">
+    <div id="list"></div>
+    <div id="stage">
+      <div id="stagebar">
+        <select id="addType" style="width:auto"><option value="">+ 슬라이드 추가</option>${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+        <button id="bDup" class="sm">복제</button>
+        <button id="bUp" class="sm">▲</button><button id="bDown" class="sm">▼</button>
+        <button id="bHide" class="sm">숨기기</button>
+        <button id="bDel" class="sm">삭제</button>
+        <button id="bUndo" class="sm" title="Ctrl+Z">되돌리기</button>
+        <span class="hint">글자는 슬라이드에서 바로 클릭해서 고쳐요 · 이미지는 끌어다 놓기/Ctrl+V</span>
+      </div>
+      <div id="canvasWrap"><div id="canvasHolder"></div></div>
+    </div>
+    <div id="panel"></div>
+  </div></div>`;
+  $('#bNew').onclick=()=>{if(confirm('지금 문서를 지우고 새로 만들까요? (먼저 HTML로 저장해 두세요)')){snap();doc=blankDoc();sel=0;renderAll()}};
+  $('#bImport').onclick=importModal;
+  $('#bExportJson').onclick=jsonModal;
+  $('#bSave').onclick=saveHTML;
+  $('#bAha').onclick=ahaModal;
+  $('#bPrompts').onclick=promptModal;
+  $('#bLib').onclick=libModal;
+  $('#bAll').onclick=()=>{
+    const t=computeTiming(doc);const w=360;
+    const bg=modal('한눈에 보기 (클릭하면 그 슬라이드로 이동)',`<div style="display:grid;grid-template-columns:repeat(auto-fill,${w}px);gap:12px;justify-content:center">${doc.slides.map((s,i)=>`<div data-go="${i}" style="cursor:pointer;opacity:${s.hidden?.4:1}"><div style="width:${w}px;aspect-ratio:16/9;overflow:hidden;position:relative;border:1px solid var(--ui-line);border-radius:4px">${thumb(doc,i,t,doc.slides.length,w)}</div><div style="font-size:12px;color:var(--ui-sub);margin-top:3px">${i+1}. ${esc(s.activity||s.title||TYPES[s.type])}${t.per[i]&&t.per[i].slot.first===i&&t.per[i].slot.min?' · '+fmt(t.per[i].slot.start)+' · '+t.per[i].slot.min+'분':''}</div></div>`).join('')}</div>`,[]);
+    bg.querySelector('.modal').style.width='min(1200px,96vw)';
+    $$('[data-go]',bg).forEach(el=>el.onclick=()=>{sel=+el.dataset.go;bg.remove();renderAll()});
+  };
+  $('#bPresent').onclick=()=>present(false);
+  $('#bRehearse').onclick=()=>present(true);
+  $('#addType').onchange=e=>{const t=e.target.value;e.target.value='';if(!t)return;snap();const base=cur();const n=newSlide(t,t==='break'?{}:{session:base?base.session:''});doc.slides.splice(sel+1,0,n);sel++;renderAll()};
+  $('#bDup').onclick=()=>{snap();const c=clone(cur());c.id=uid();doc.slides.splice(sel+1,0,c);sel++;renderAll()};
+  $('#bUp').onclick=()=>move(-1);$('#bDown').onclick=()=>move(1);
+  $('#bHide').onclick=()=>{snap();cur().hidden=!cur().hidden;renderAll()};
+  $('#bDel').onclick=()=>{if(doc.slides.length<2)return;snap();doc.slides.splice(sel,1);sel=Math.max(0,sel-1);renderAll()};
+  $('#bUndo').onclick=undo;
+  window.addEventListener('resize',fitCanvas);
+  MQ.addEventListener('change',()=>renderAll());
+  document.addEventListener('keydown',e=>{
+    if($('#present'))return;
+    const inField=e.target.closest&&(e.target.closest('[data-f]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName));
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!inField){e.preventDefault();e.shiftKey?redo():undo()}
+    if(!inField&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();sel=Math.max(0,Math.min(doc.slides.length-1,sel+(e.key==='ArrowDown'?1:-1)));renderAll()}
+  });
+  document.addEventListener('paste',e=>{
+    if($('#present')||$('.modal-bg'))return;
+    const items=Array.from((e.clipboardData||{}).items||[]);const f=items.find(x=>x.type&&x.type.startsWith('image/'));
+    if(f){e.preventDefault();setImage(f.getAsFile())}
+  });
+}
+function move(dir){const j=sel+dir;if(j<0||j>=doc.slides.length)return;snap();const [s]=doc.slides.splice(sel,1);doc.slides.splice(j,0,s);sel=j;renderAll()}
+
+function renderAll(){tm=computeTiming(doc);renderList();renderCanvas();renderPanel();renderSum();save()}
+function renderSum(){const t=computeTiming(doc);$('#tSum').textContent=`${doc.meta.start} 시작 → ${fmt(t.end)} 종료 (목표 ${doc.meta.end||'-'})`}
+function thumb(d,i,t,n,w){return `<div style="transform:scale(${w/1280});transform-origin:0 0;width:1280px;height:720px;pointer-events:none">${renderSlide(d,i,t,n)}</div>`}
+function renderList(){
+  const L=$('#list');const n=doc.slides.length;const w=isMobile()?124:(L.clientWidth-20||186);
+  L.innerHTML=doc.slides.map((s,i)=>{const p=tm.per[i];return `<div class="th${i===sel?' sel':''}${s.hidden?' hid':''}" data-i="${i}" draggable="true"><span class="num">${i+1}</span>${s.session?`<span class="sess-mark">${esc(s.session)}</span>`:''}<div class="box">${thumb(doc,i,tm,n,w)}</div><div class="tm"><span>${TYPES[s.type]}</span><span>${p&&p.slot.first===i&&p.slot.min?fmt(p.slot.start)+' · '+p.slot.min+'분':(p&&p.slot.min?'↳ 이어서':'')}</span></div></div>`}).join('');
+  $$('.th',L).forEach(el=>{
+    el.onclick=()=>{sel=+el.dataset.i;renderAll()};
+    el.ondragstart=e=>{e.dataTransfer.setData('text/x-slide',el.dataset.i)};
+    el.ondragover=e=>{if(Array.from(e.dataTransfer.types).includes('text/x-slide')){e.preventDefault();el.classList.add('drop-before')}};
+    el.ondragleave=()=>el.classList.remove('drop-before');
+    el.ondrop=e=>{e.preventDefault();el.classList.remove('drop-before');const from=+e.dataTransfer.getData('text/x-slide');let to=+el.dataset.i;if(isNaN(from)||from===to)return;snap();const [s]=doc.slides.splice(from,1);if(from<to)to--;doc.slides.splice(to,0,s);sel=to;renderAll()};
+  });
+  const se=$('.th.sel',L);if(se){if(isMobile())L.scrollLeft=se.offsetLeft-L.offsetLeft-8;else se.scrollIntoView({block:'nearest'})}
+}
+function renderCanvas(){
+  document.body.classList.add('editing');
+  const H=$('#canvasHolder');H.innerHTML=`<div id="canvasScale" style="transform-origin:0 0">${renderSlide(doc,sel,tm,doc.slides.length)}</div>`;
+  fitCanvas();
+  const s=cur();
+  $$('[data-f]',H).forEach(el=>{
+    el.contentEditable='true';el.spellcheck=false;
+    el.addEventListener('focus',()=>{el._before=el.innerText;el._snap=JSON.stringify(doc)});
+    el.addEventListener('input',()=>{setPath(s,el.dataset.f,el.innerText.replace(/\n$/,''));clearTimeout(renderCanvas._t);renderCanvas._t=setTimeout(()=>{tm=computeTiming(doc);renderList();save()},400)});
+    el.addEventListener('blur',()=>{if(el._before!==el.innerText){hist.push(el._snap);fut=[];renderPanel()}});
+    el.addEventListener('keydown',e=>{if(e.key==='Escape')el.blur()});
+  });
+  $$('[data-slot]',H).forEach(el=>{
+    el.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();el.classList.add('dragover')}});
+    el.addEventListener('dragleave',()=>el.classList.remove('dragover'));
+    el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('dragover');const f=e.dataTransfer.files[0];if(f)setImage(f)});
+    el.addEventListener('dblclick',()=>pickImage());
+  });
+}
+function fitCanvas(){
+  const W=$('#canvasWrap'),H=$('#canvasHolder'),S=$('#canvasScale');if(!W||!S)return;
+  const k=Math.min((W.clientWidth-36)/1280,(W.clientHeight-28)/720);
+  S.style.transform=`scale(${k})`;H.style.width=1280*k+'px';H.style.height=720*k+'px';
+}
+function pickImage(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{if(i.files[0])setImage(i.files[0])};i.click()}
+function setImage(file){
+  const s=cur();
+  const r=new FileReader();r.onload=()=>{
+    const im=new Image();im.onload=()=>{
+      const max=1600;const k=Math.min(1,max/Math.max(im.width,im.height));
+      const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      snap();s.img=file.type==='image/png'&&k===1&&r.result.length<600000?r.result:c.toDataURL('image/jpeg',.86);
+      if(s.type!=='output'&&s.type!=='image'&&(s.layout||'text')==='text')s.layout='img-right';
+      renderAll();toast('이미지를 넣었어요');
+    };im.src=r.result;
+  };r.readAsDataURL(file);
+}
+
+/* ---------------- 오른쪽 패널 ---------------- */
+function linesOf(items){return (items||[]).map(x=>x.d?`${x.h} | ${x.d}`:x.h).join('\n')}
+function parseLines(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const k=l.indexOf('|');return k<0?{h:l,d:''}:{h:l.slice(0,k).trim(),d:l.slice(k+1).trim()}})}
+function easelText(e){return (e&&e.cols||[]).map(c=>`# ${c.h}\n`+(c.notes||[]).join('\n')).join('\n')}
+function parseEasel(t){const cols=[];t.split('\n').forEach(l=>{l=l.trim();if(!l)return;if(l.startsWith('#'))cols.push({h:l.replace(/^#+\s*/,''),notes:[]});else{if(!cols.length)cols.push({h:'',notes:[]});cols[cols.length-1].notes.push(l)}});return cols}
+function renderPanel(){
+  const s=cur();const P=$('#panel');const m=doc.meta;
+  const layouts=s.type==='output'?[['img-right','예시 오른쪽'],['img-left','예시 왼쪽'],['full','예시 크게']]:(s.type==='image'?[['full','크게']]:[['text','글만'],['img-right','이미지 오른쪽'],['img-left','이미지 왼쪽']]);
+  const hasLayout=['steps','rules','output','prompt'].includes(s.type);
+  const cks=checks(doc,tm);
+  P.innerHTML=`
+  <h3>이 슬라이드 (${sel+1}번 · ${TYPES[s.type]})</h3>${mobileText()}
+  <div class="row"><div><label>세션 이름</label><input id="pSession" value="${esc(s.session)}" placeholder="예: 세션 1 · 서로 알기"></div></div>
+  <div class="row"><div><label>활동 이름</label><input id="pAct" value="${esc(s.activity)}" placeholder="예: 짝꿍 인터뷰"></div><div style="flex:0 0 78px"><label>분</label><input id="pMin" type="number" min="0" step="5" value="${s.minutes||0}"></div></div>
+  <div style="font-size:11.5px;color:var(--ui-sub);margin-top:4px">분이 0이면 앞 슬라이드 활동에 이어지는 장이에요 (규칙, 예시 등).</div>
+  ${hasLayout?`<label>배치</label><select id="pLayout">${layouts.map(([v,n])=>`<option value="${v}"${(s.layout||'text')===v?' selected':''}>${n}</option>`).join('')}</select>`:''}
+  <label>글자 크기 ${Math.round((s.k||1)*100)}%</label><input id="pK" type="range" min="0.7" max="1.3" step="0.05" value="${s.k||1}">
+  ${s.img||['steps','rules','output','prompt','image'].includes(s.type)?`<label>이미지</label><div class="row"><button id="pPick" class="sm">파일 고르기</button>${s.img?`<button id="pFit" class="sm">${s.fit==='contain'?'꽉 채우기':'전체 보이기'}</button><button id="pRmImg" class="sm">지우기</button>`:''}</div>`:''}
+  ${s.type==='steps'||s.type==='rules'||s.type==='output'?`<label>${s.type==='output'?'설명 카드':'항목'} (한 줄에 하나, "제목 | 설명")</label><textarea id="pItems" rows="5">${esc(linesOf(s.items))}</textarea>
+  <label>발표 때 공개 방식</label><select id="pReveal"><option value="">한 번에 보이기</option><option value="build"${s.reveal==='build'?' selected':''}>${s.type==='output'?'포스트잇 한 장씩 붙이기':'하나씩 나타나기 (→ 키)'}</option>${s.type==='rules'?`<option value="flip"${s.reveal==='flip'?' selected':''}>카드 뒤집어 공개 (→ 키 또는 클릭)</option>`:''}</select>`:''}
+  ${s.type==='draw'?`<label>뽑기 후보 (한 줄에 하나)</label><textarea id="pCand" rows="6">${esc((s.items||[]).map(x=>x.h).join('\n'))}</textarea><label style="display:flex;gap:6px;align-items:center;color:var(--ui-text)"><input id="pRemove" type="checkbox" style="width:auto"${s.removeDrawn?' checked':''}> 뽑힌 후보는 다음 뽑기에서 빼기</label>`:''}
+  ${s.type==='output'?`<label>가상 이젤패드 제목</label><input id="pEaselT" value="${esc((s.easel||{}).title||'')}"><label>포스트잇 ("# 칸 제목" 다음 줄부터 포스트잇 한 줄씩)</label><textarea id="pEasel" rows="8">${esc(easelText(s.easel))}</textarea><button id="pImgPrompt" class="sm" style="margin-top:6px">AI 이미지용 프롬프트 복사</button><div style="font-size:11.5px;color:var(--ui-sub);margin-top:4px">사진 느낌이 필요할 때만: 복사 → Gemini에 붙여넣기 → 만든 이미지를 이 슬라이드에 끌어다 놓기. 이미지를 지우면 가상 이젤패드로 돌아가요.</div>`:''}
+  ${s.type==='aha'?`<label>AhaSlides 유형</label><select id="pQtype">${QTYPES.map(q=>`<option${q===s.qtype?' selected':''}>${q}</option>`).join('')}</select><label>보기 (객관식·점수일 때, 한 줄에 하나)</label><textarea id="pOpts" rows="4">${esc((s.options||[]).join('\n'))}</textarea>`:''}
+  <label>진행자 메모 (발표 화면에는 안 보여요)</label><textarea id="pNote" rows="3">${esc(s.note||'')}</textarea>
+
+  <h3>워크샵 정보</h3>
+  <label>워크샵 이름</label><input id="mTitle" value="${esc(m.title)}">
+  <div class="row"><div><label>시작</label><input id="mStart" value="${esc(m.start)}"></div><div><label>목표 종료</label><input id="mEnd" value="${esc(m.end)}"></div></div>
+  <div class="row"><div><label>테마</label><select id="mTheme">${Object.entries(THEMES).map(([k,v])=>`<option value="${k}"${m.theme===k?' selected':''}>${v.name}</option>`).join('')}</select></div><div style="flex:0 0 96px"><label>글꼴</label><select id="mFont"><option value="malgun"${m.font==='malgun'?' selected':''}>맑은 고딕</option><option value="gulim"${m.font==='gulim'?' selected':''}>굴림</option><option value="batang"${m.font==='batang'?' selected':''}>바탕</option></select></div></div>
+  <div class="row"><div><label>AhaSlides 주소</label><input id="mAhaUrl" value="${esc(m.ahaUrl)}"></div><div style="flex:0 0 96px"><label>코드</label><input id="mAhaCode" value="${esc(m.ahaCode)}"></div></div>
+  <label style="display:flex;gap:6px;align-items:center;color:var(--ui-text);margin-top:12px"><input id="mJourney" type="checkbox" style="width:auto"${m.journey?' checked':''}> 여정 진행바 (머리글·쉬는 시간)</label>
+  <label style="display:flex;gap:6px;align-items:center;color:var(--ui-text)"><input id="mBg" type="checkbox" style="width:auto"${m.bgMotion!==false?' checked':''}> 표지·쉬는 시간·마무리 배경 모션</label>
+  <label style="display:flex;gap:6px;align-items:center;color:var(--ui-text)"><input id="mMotion" type="checkbox" style="width:auto"${m.motion!==false?' checked':''}> 발표 때 모든 움직임 켜기 (느린 PC면 끄기)</label>
+  <label>장면 전환</label><select id="mTrans"><option value="slide"${(m.transition||'slide')==='slide'?' selected':''}>밀어내기</option><option value="fade"${m.transition==='fade'?' selected':''}>페이드</option><option value="zoom"${m.transition==='zoom'?' selected':''}>줌</option><option value="none"${m.transition==='none'?' selected':''}>없음</option></select>
+
+  <h3>시간 점검</h3>
+  <div class="kv"><span>시작 → 종료</span><b>${esc(m.start)} → ${fmt(tm.end)}</b></div>
+  <div class="kv"><span>진행 시간 (쉬는 시간 포함)</span><b>${tm.end-tm.start}분</b></div>
+  <div class="kv"><span>쉬는 시간 합계</span><b>${tm.sessions.filter(x=>x.isBreak).reduce((a,x)=>a+x.min,0)}분</b></div>
+  ${cks.map(([c,t])=>`<div class="warn ${c}">${esc(t)}</div>`).join('')}
+  `;
+  const on=(id,ev,fn)=>{const el=$('#'+id);if(el)el.addEventListener(ev,fn)};
+  const upd=(fn,rerender=true)=>{snap();fn();rerender?renderAll():(tm=computeTiming(doc),renderList(),renderCanvas(),renderSum(),save())};
+  on('pSession','change',e=>upd(()=>s.session=e.target.value.trim()));
+  on('pAct','change',e=>upd(()=>s.activity=e.target.value.trim()));
+  on('pMin','change',e=>upd(()=>s.minutes=Math.max(0,+e.target.value||0)));
+  on('pLayout','change',e=>upd(()=>s.layout=e.target.value));
+  on('pK','input',e=>{s.k=+e.target.value;renderCanvas();e.target.previousElementSibling.textContent=`글자 크기 ${Math.round(s.k*100)}%`});
+  on('pK','change',()=>{snap();renderList();save()});
+  on('pPick','click',pickImage);
+  on('pFit','click',()=>upd(()=>s.fit=s.fit==='contain'?'cover':'contain'));
+  on('pRmImg','click',()=>upd(()=>s.img=''));
+  on('pItems','change',e=>upd(()=>s.items=parseLines(e.target.value)));
+  on('pEaselT','change',e=>upd(()=>{s.easel=s.easel||{};s.easel.title=e.target.value}));
+  on('pEasel','change',e=>upd(()=>{s.easel=s.easel||{};s.easel.cols=parseEasel(e.target.value)}));
+  on('pImgPrompt','click',()=>copyText(imagePrompt(s)));
+  on('pQtype','change',e=>upd(()=>s.qtype=e.target.value));
+  on('pOpts','change',e=>upd(()=>s.options=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean)));
+  on('pNote','change',e=>{snap();s.note=e.target.value;save()});
+  on('mTitle','change',e=>upd(()=>m.title=e.target.value));
+  on('mStart','change',e=>upd(()=>m.start=e.target.value.trim()));
+  on('mEnd','change',e=>upd(()=>m.end=e.target.value.trim()));
+  on('mTheme','change',e=>upd(()=>m.theme=e.target.value));
+  on('mFont','change',e=>upd(()=>m.font=e.target.value));
+  on('mAhaUrl','change',e=>upd(()=>m.ahaUrl=e.target.value.trim()));
+  on('mAhaCode','change',e=>upd(()=>m.ahaCode=e.target.value.trim()));
+  on('pReveal','change',e=>upd(()=>s.reveal=e.target.value));
+  on('pCand','change',e=>upd(()=>s.items=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean).map(h=>({h,d:''}))));
+  on('pRemove','change',e=>upd(()=>s.removeDrawn=e.target.checked));
+  on('mJourney','change',e=>upd(()=>m.journey=e.target.checked));
+  on('mBg','change',e=>upd(()=>m.bgMotion=e.target.checked));
+  on('mMotion','change',e=>upd(()=>m.motion=e.target.checked));
+  on('mTrans','change',e=>upd(()=>m.transition=e.target.value));
+  $$('[data-mf]',P).forEach(t=>{
+    t.addEventListener('focus',()=>{t._snap=JSON.stringify(doc)});
+    t.addEventListener('input',()=>{setPath(s,t.dataset.mf,t.value);clearTimeout(t._t);t._t=setTimeout(()=>{tm=computeTiming(doc);renderList();renderCanvas();save()},300)});
+    t.addEventListener('blur',()=>{if(t._snap&&t._snap!==JSON.stringify(doc)){hist.push(t._snap);fut=[]}});
+  });
+}
+function mobileText(){
+  if(!isMobile())return '';
+  const fs=[...new Set($$('#canvasHolder [data-f]').map(e=>e.dataset.f))];
+  if(!fs.length)return '';
+  return `<div style="font-size:11.5px;color:var(--ui-sub);margin-top:4px">폰에서는 여기서 글자를 고쳐요. 슬라이드를 눌러 바로 고쳐도 돼요.</div>`+fs.map(f=>`<label>${esc(fieldLabel(f))}</label><textarea data-mf="${esc(f)}" rows="2">${esc(getPath(cur(),f)??'')}</textarea>`).join('');
+}
+function imagePrompt(s){
+  const e=s.easel||{cols:[]};
+  const cols=(e.cols||[]).map(c=>`- "${c.h}" 칸: ${(c.notes||[]).map(n=>`"${n}"`).join(', ')}`).join('\n');
+  return `워크샵 결과물 예시 사진을 만들어 줘.\n- 장면: 회의실 벽 앞 이젤에 걸린 흰색 전지(이젤패드). 위에서 약간 비스듬히 찍은 사진, 밝고 자연스러운 조명.\n- 전지 맨 위 제목(매직 손글씨): "${e.title||s.title}"\n- 전지를 ${(e.cols||[]).length}칸으로 나누고, 칸마다 제목을 쓰고 아래에 색색의 포스트잇을 붙임:\n${cols}\n- 포스트잇 글씨는 손글씨, 한국어. 글자가 정확히 보이게.\n- 사람 얼굴, 회사 로고, 실제 회사 이름은 넣지 말 것.\n- 가로 16:9 비율.`;
+}
+
+/* ---------------- 모달 ---------------- */
+function modal(title,body,buttons){
+  const bg=document.createElement('div');bg.className='modal-bg';
+  bg.innerHTML=`<div class="modal"><header>${esc(title)}<button class="x sm">닫기</button></header><div class="mb">${body}</div><footer></footer></div>`;
+  document.body.appendChild(bg);
+  const close=()=>bg.remove();
+  $('.x',bg).onclick=close;bg.addEventListener('mousedown',e=>{if(e.target===bg)close()});
+  (buttons||[]).forEach(([label,fn,pri])=>{const b=document.createElement('button');b.textContent=label;if(pri)b.className='pri';b.onclick=()=>fn(close,bg);$('footer',bg).appendChild(b)});
+  return bg;
+}
+function importModal(){
+  modal('원본 가져오기',`<p style="margin-top:0">Gemini나 Claude가 만든 <b>원본(JSON)</b>을 붙여넣으세요. 지금 문서는 바뀌기 전에 되돌리기 목록에 남아요.</p><textarea id="impT" rows="16" placeholder='{"meta":{...},"slides":[...]}'></textarea><p style="color:var(--ui-sub);font-size:12px">앞뒤에 \`\`\`json 같은 표시가 붙어 있어도 괜찮아요.</p>`,[
+    ['파일에서 열기',(c)=>{const i=document.createElement('input');i.type='file';i.accept='.json,.html,.txt';i.onchange=()=>{const r=new FileReader();r.onload=()=>{let t=r.result;const m=/<script id="ws-data" type="application\/json">([\s\S]*?)<\/script>/.exec(t);if(m)t=m[1];$('#impT').value=t};r.readAsText(i.files[0])};i.click()}],
+    ['가져오기',(close)=>{
+      let t=$('#impT').value.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+      const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a)t=t.slice(a,b+1);
+      try{const d=normalize(JSON.parse(t));snap();doc=d;sel=0;renderAll();close();toast(`슬라이드 ${doc.slides.length}장을 가져왔어요`)}catch(e){alert('읽을 수 없어요: '+e.message)}
+    },true]
+  ]);
+}
+function jsonModal(){
+  const t=JSON.stringify(doc,(k,v)=>k==='img'&&v?'(이미지 생략)':v,2);
+  modal('원본 보기 (이미지 제외)',`<p style="margin-top:0">AI에게 고쳐 달라고 할 때 이 원본을 보내면 돼요. 이미지는 빠져 있어요.</p><pre class="out">${esc(t)}</pre>`,[['복사',()=>copyText(t),true],['JSON 파일로 저장',()=>download((doc.meta.title||'workshop')+'.json',JSON.stringify(doc),'application/json')]]);
+}
+function ahaModal(){
+  const rows=[];doc.slides.forEach((s,i)=>{if(s.type==='aha'&&!s.hidden)rows.push(s)});
+  const t=rows.map((s,j)=>`${j+1}. [${s.qtype}] ${s.question}${(s.options||[]).length?'\n   보기: '+s.options.join(' / '):''}`).join('\n');
+  modal('AhaSlides 세팅 목록 (발표 순서)',rows.length?`<p style="margin-top:0">이 순서대로 AhaSlides에 슬라이드를 만들면 돼요.</p><pre class="out">${esc(t)}</pre>`:'<p>AhaSlides 질문 슬라이드가 없어요.</p>',[['복사',()=>copyText(t),true]]);
+}
+function promptModal(){
+  const rows=doc.slides.filter(s=>s.type==='prompt'&&!s.hidden);
+  const t=rows.map((s,j)=>`===== ${s.tag||('프롬프트 '+(j+1))} · ${s.title} =====\n${s.prompt}`).join('\n\n');
+  modal('프롬프트 페이지용 목록',rows.length?`<p style="margin-top:0">프롬프트 공유 페이지에 이 순서대로 붙여넣으세요.</p><pre class="out">${esc(t)}</pre>`:'<p>AI 프롬프트 슬라이드가 없어요.</p>',[['복사',()=>copyText(t),true]]);
+}
+function saveHTML(){
+  const html=buildHTML();
+  const name=(doc.meta.title||'workshop').replace(/[\\/:*?"<>|]/g,'_')+'.html';
+  download(name,html,'text/html');toast(`${name} 저장 (인터넷 없이 열려요)`);
+}
+function buildHTML(){
+  const data=JSON.stringify(doc).replace(/</g,'\\u003c');
+  const css=$('#app-style').textContent,js=$('#app-js').textContent;
+  const S='scr'+'ipt';
+  const html=`<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(doc.meta.title)}</title>\n<style id="app-style">${css}</style>\n</head>\n<body>\n<div id="root"></div>\n<div id="toast"></div>\n<${S} id="ws-data" type="application/json">${data}</${S}>\n<${S} id="app-js">${js}</${S}>\n</body>\n</html>`;
+  return html;
+}
+
+/* ---------------- 활동 라이브러리 ---------------- */
+function userLib(){try{return JSON.parse(localStorage.getItem(LIBKEY)||'[]')}catch(e){return []}}
+function setUserLib(l){try{localStorage.setItem(LIBKEY,JSON.stringify(l))}catch(e){toast('저장 공간이 부족해요. 라이브러리를 파일로 내보내세요')}}
+function activityGroup(){
+  const s=cur();if(!s.activity)return [sel];
+  let a=sel,b=sel;while(a>0&&doc.slides[a-1].activity===s.activity)a--;while(b<doc.slides.length-1&&doc.slides[b+1].activity===s.activity)b++;
+  return Array.from({length:b-a+1},(_,k)=>a+k);
+}
+function libModal(){
+  const all=()=>[...userLib().map(x=>Object.assign({mine:true},x)),...SEED_LIB];
+  const bg=modal('활동 라이브러리',`<div class="row" style="margin-bottom:10px"><input id="libQ" placeholder="검색: 팀빌딩, 발산, 수렴, AhaSlides…"><button id="libSaveCur" class="sm" style="flex:0 0 auto">지금 활동을 라이브러리에 저장</button></div><div id="libList"></div>`,[
+    ['라이브러리 파일로 내보내기',()=>download('activity_library.json',JSON.stringify(userLib()),'application/json')],
+    ['라이브러리 파일 불러오기',()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=()=>{const r=new FileReader();r.onload=()=>{try{const l=JSON.parse(r.result);if(!Array.isArray(l))throw 0;const mine=userLib();setUserLib(mine.concat(l.filter(x=>x&&x.slides)));draw();toast(`${l.length}개 활동을 불러왔어요`)}catch(e){alert('라이브러리 파일이 아니에요')}};r.readAsText(i.files[0])};i.click()}]
+  ]);
+  const draw=()=>{
+    const q=$('#libQ',bg).value.trim();
+    const items=all().filter(x=>!q||(x.name+' '+(x.tags||'')).includes(q));
+    const tmpDoc=it=>({meta:doc.meta,slides:it.slides});
+    $('#libList',bg).innerHTML=items.map((it,j)=>{const d=tmpDoc(it);const t=computeTiming(d);const mins=it.slides.reduce((a,s)=>a+(+s.minutes||0),0);
+      return `<div class="lib-item"><div class="lt">${thumb(d,0,t,it.slides.length,160)}</div><div class="li"><b>${esc(it.name)}</b>${it.mine?' <span style="color:var(--ui-acc);font-size:11px">내 활동</span>':''}<div class="tags">${esc(it.tags||'')} · 슬라이드 ${it.slides.length}장 · ${mins}분</div><button class="sm pri" data-add="${j}">현재 슬라이드 뒤에 넣기</button>${it.mine?` <button class="sm" data-del="${esc(it.id)}">삭제</button>`:''}</div></div>`}).join('')||'<p>찾는 활동이 없어요.</p>';
+    $$('[data-add]',bg).forEach(b=>b.onclick=()=>{const it=items[+b.dataset.add];snap();const ns=clone(it.slides).map(s=>Object.assign(newSlide(s.type),s,{id:uid()}));doc.slides.splice(sel+1,0,...ns);sel=sel+1;renderAll();toast(`"${it.name}" ${ns.length}장을 넣었어요`)});
+    $$('[data-del]',bg).forEach(b=>b.onclick=()=>{if(!confirm('이 활동을 내 라이브러리에서 지울까요?'))return;setUserLib(userLib().filter(x=>x.id!==b.dataset.del));draw()});
+  };
+  $('#libQ',bg).oninput=draw;
+  $('#libSaveCur',bg).onclick=()=>{
+    const idx=activityGroup();const first=doc.slides[idx[0]];
+    const name=prompt(`슬라이드 ${idx.length}장을 저장해요. 활동 이름:`,first.activity||first.title);if(!name)return;
+    const tags=prompt('태그 (예: 팀빌딩, Active, 8시간)','')||'';
+    const l=userLib();l.unshift({id:uid(),name,tags,slides:idx.map(i=>clone(doc.slides[i]))});setUserLib(l);draw();toast('라이브러리에 저장했어요');
+  };
+  draw();
+}
+
+/* ---------------- 발표 / 리허설 ---------------- */
+function present(rehearse){
+  const visible=doc.slides.map((s,i)=>i).filter(i=>!doc.slides[i].hidden);
+  if(!visible.length)return;
+  const T=computeTiming(doc);
+  let pos=Math.max(0,visible.indexOf(sel));if(rehearse)pos=0;
+  const log={};let slotKey=null,slotT0=Date.now();
+  const motion=doc.meta.motion!==false;
+  document.body.classList.remove('editing');
+  const P=document.createElement('div');P.id='present';if(!motion)P.className='still';
+  P.innerHTML=`<div id="pScale" style="transform-origin:0 0;position:absolute"></div><div class="ctimer" title="클릭: 멈춤/계속"><div class="cl">남은 시간<b></b></div><div class="odo"></div></div><div class="ptimer" style="display:${rehearse?'block':'none'}"></div><div class="ptouch"><button data-pt="end">✕ 끝내기</button><button data-pt="timer">⏱ 타이머</button></div><div class="phelp">← → 이동 · T 활동 타이머 · S 멈춤/계속 · R 다시 · Esc 끝내기${rehearse?' · 리허설 기록 중':''}</div>`;
+  document.body.appendChild(P);
+  // 숫자가 굴러가는 타이머
+  const odo=$('.odo',P),odoCols=[];
+  [0,1,'s',2,3].forEach(x=>{if(x==='s'){const s=document.createElement('div');s.className='sep';s.textContent=':';odo.appendChild(s);return}const d=document.createElement('div');d.className='dg';const c=document.createElement('div');c.className='col';for(let n=0;n<10;n++){const e=document.createElement('div');e.textContent=n;c.appendChild(e)}d.appendChild(c);odo.appendChild(d);odoCols.push(c)});
+  const setOdo=sec=>{const m=Math.min(99,Math.floor(sec/60)),s=sec%60;[Math.floor(m/10),m%10,Math.floor(s/10),s%10].forEach((v,k)=>odoCols[k].style.transform=`translateY(${-v}em)`)};
+  const cd={};let cdOn=false,cdRun=true,cdLast=Date.now();
+  const slotOf=()=>{const i=visible[pos];return T.per[i]?T.per[i].slot:null};
+  const fit=()=>{const k=Math.min(innerWidth/1280,innerHeight/720);const S=$('#pScale');S.style.transform=`scale(${k})`;S.style.left=(innerWidth-1280*k)/2+'px';S.style.top=(innerHeight-720*k)/2+'px'};
+  const enterSlot=()=>{const i=visible[pos];const k=T.per[i]?T.per[i].slot.first:i;if(k!==slotKey){if(slotKey!=null)log[slotKey]=(log[slotKey]||0)+(Date.now()-slotT0);slotKey=k;slotT0=Date.now()}};
+  // 공개 방식 (순차 등장, 카드 뒤집기)
+  let rv={items:[],idx:0,mode:''};let spunHere=false;const drawn={};
+  const revealNext=()=>{if(!rv.mode||rv.idx>=rv.items.length)return false;const el=rv.items[rv.idx];if(rv.mode==='build'){el.classList.remove('hide');if(el.classList.contains('pi'))el.classList.add('land');if(el.classList.contains('step'))rv.items.slice(0,rv.idx).forEach(x=>x.classList.add('past'))}else el.classList.add('flipped');rv.idx++;return true};
+  const revealPrev=()=>{if(!rv.mode||rv.idx<=0)return false;rv.idx--;const el=rv.items[rv.idx];if(rv.mode==='build'){el.classList.add('hide');el.classList.remove('land');if(rv.idx>0)rv.items[rv.idx-1].classList.remove('past')}else el.classList.remove('flipped');return true};
+  const curPg=()=>$('#pScale').lastElementChild;
+  const setupSlide=back=>{
+    const s=doc.slides[visible[pos]];const S=curPg();let items=[];
+    if(s.reveal==='build')items=s.type==='output'?$$('.easel .pi',S):$$(s.type==='steps'?'.step':'.card',S);
+    else if(s.reveal==='flip'&&s.type==='rules')items=$$('.cards.flip .card',S);
+    rv={items,idx:0,mode:items.length?s.reveal:''};
+    if(rv.mode==='build')items.forEach(x=>x.classList.add('rv','hide'));
+    if(back&&rv.mode){const tr=[];items.forEach(x=>{x.style.transition='none';tr.push(x)});while(revealNext()){}items.forEach(x=>x.classList.remove('land'));S.offsetHeight;tr.forEach(x=>x.style.transition='')}
+    spunHere=false;
+    if(s.type==='draw'&&drawn[s.id]&&drawn[s.id].length){const got=drawn[s.id];$('.reel',S).innerHTML=`<div>${esc(got[got.length-1])}</div>`;$('.dres',S).innerHTML=got.map(x=>`<span>${esc(x)}</span>`).join('');$('.dcap',S).textContent='Enter 또는 클릭해서 한 번 더';spunHere=true}
+  };
+  const spin=()=>{
+    const s=doc.slides[visible[pos]];if(s.type!=='draw')return false;const S=curPg();const box=$('.draw',S);if(!box||box._spin)return true;
+    const all=(s.items||[]).map(x=>x.h).filter(Boolean);const got=drawn[s.id]||(drawn[s.id]=[]);
+    const pool=s.removeDrawn?all.filter(x=>!got.includes(x)):all;
+    if(!pool.length){$('.dcap',S).textContent='후보를 모두 뽑았어요';return true}
+    const pick=pool[Math.floor(Math.random()*pool.length)];const seq=[];
+    for(let r=0;r<Math.max(3,Math.ceil(40/all.length));r++)all.forEach(x=>seq.push(x));seq.push(pick);
+    const reel=$('.reel',S);reel.style.transition='none';reel.style.transform='translateY(0)';reel.innerHTML=seq.map(x=>`<div>${esc(x)}</div>`).join('');reel.offsetHeight;
+    const dur=motion?3200:0;box._spin=true;reel.style.transition=dur?`transform ${dur}ms cubic-bezier(.12,.8,.18,1)`:'none';reel.style.transform=`translateY(${-(seq.length-1)*150}px)`;
+    $('.dcap',S).textContent='두구두구…';spunHere=true;
+    setTimeout(()=>{box._spin=false;got.push(pick);$('.dcap',S).textContent=`"${pick}" 당첨!`;$('.dres',S).innerHTML=got.map(x=>`<span>${esc(x)}</span>`).join('')},dur+60);
+    return true;
+  };
+  // 장면 전환: 새 장을 위에 올리고 옛 장을 밀어냄 (전체 화면에서도 동작)
+  const draw=(back,first)=>{
+    const i=visible[pos];const S=$('#pScale');
+    const pg=document.createElement('div');pg.className='pg';pg.innerHTML=renderSlide(doc,i,T,doc.slides.length);
+    const tr=doc.meta.transition||'slide';
+    const old=[...S.children];
+    if(motion&&!first&&tr!=='none'&&old.length){
+      const suf=back?'-back':'';
+      old.forEach(o=>{o.className='pg out-'+tr+suf;setTimeout(()=>o.remove(),650)});
+      pg.classList.add('in-'+tr+suf);
+    }else old.forEach(o=>o.remove());
+    S.appendChild(pg);fit();setupSlide(back);
+    enterSlot();tick();
+  };
+  const next=()=>{if(revealNext())return;const s=doc.slides[visible[pos]];if(s.type==='draw'&&!spunHere){spin();return}if(pos<visible.length-1){pos++;draw(false)}};
+  const prev=()=>{if(revealPrev())return;if(pos>0){pos--;draw(true)}};
+  const tick=()=>{
+    const now=Date.now(),dt=now-cdLast;cdLast=now;
+    const el=$('.ptimer',P);const i=visible[pos];const plan=T.per[i]?T.per[i].slot.min:0;
+    if(rehearse&&el){const sec=Math.floor(((log[slotKey]||0)+(now-slotT0))/1000);el.textContent=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} / ${plan}분`;el.classList.toggle('over',plan>0&&sec>plan*60)}
+    const ct=$('.ctimer',P),sl=slotOf();
+    if(!cdOn||!sl||!sl.min){ct.classList.remove('on');return}
+    if(cd[sl.first]==null)cd[sl.first]=sl.min*60000;
+    if(cdRun)cd[sl.first]=Math.max(0,cd[sl.first]-dt);
+    const sec=Math.ceil(cd[sl.first]/1000);
+    ct.classList.add('on');ct.classList.toggle('warn',sec<=60);ct.classList.toggle('done',sec===0);ct.classList.toggle('paused',!cdRun);
+    $('.cl b',ct).textContent=sec===0?'시간 종료!':(cdRun?(sl.label||''):'멈춤');setOdo(sec);
+  };
+  const iv=setInterval(tick,250);
+  const key=e=>{
+    const k=e.key.toLowerCase();
+    if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}
+    else if(e.key==='Enter'){e.preventDefault();if(!spin())next()}
+    else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
+    else if(k==='t'){cdOn=!cdOn;cdRun=true;tick()}
+    else if(k==='s'){cdRun=!cdRun;tick()}
+    else if(k==='r'){const sl=slotOf();if(sl)cd[sl.first]=sl.min*60000;cdRun=true;tick()}
+    else if(e.key==='Escape')end();
+  };
+  const end=()=>{
+    if(slotKey!=null)log[slotKey]=(log[slotKey]||0)+(Date.now()-slotT0);
+    clearInterval(iv);document.removeEventListener('keydown',key);removeEventListener('resize',fit);
+    if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+    P.remove();document.body.classList.add('editing');sel=visible[pos];renderAll();
+    if(rehearse)rehearsalReport(log,T);
+  };
+  document.addEventListener('keydown',key);addEventListener('resize',fit);
+  P.addEventListener('click',e=>{
+    const pt=e.target.closest('[data-pt]');if(pt){if(pt.dataset.pt==='end')end();else{cdOn=!cdOn;cdRun=true;tick()}return}
+    if(e.target.closest('.ctimer')){cdRun=!cdRun;tick();return}
+    const fc=e.target.closest('[data-act="flip"]');if(fc){fc.classList.toggle('flipped');return}
+    if(e.target.closest('[data-act="draw"]')){spin();return}
+    if(e.clientX>innerWidth/2)next();else prev();
+  });
+  if(P.requestFullscreen)P.requestFullscreen().catch(()=>{});
+  draw(false,true);
+}
+function rehearsalReport(log,T){
+  const keys=Object.keys(log).map(Number).sort((a,b)=>a-b);
+  if(!keys.length)return;
+  const rows=keys.map(k=>{const s=doc.slides[k];const plan=T.per[k]?T.per[k].slot.min:0;const act=Math.max(0,Math.round(log[k]/60000));return {k,s,plan,act}}).filter(r=>r.plan>0);
+  if(!rows.length)return;
+  const body=`<p style="margin-top:0">각 활동을 넘긴 시간이에요. 실제 진행처럼 말하면서 넘겼다면, 고칠 활동에 체크하고 반영하세요. (분은 5분 단위로 반올림)</p><table class="rt"><tr><th></th><th>활동</th><th>계획</th><th>리허설</th><th>차이</th></tr>${rows.map((r,j)=>{const nv=Math.max(5,Math.round(r.act/5)*5);const diff=nv-r.plan;return `<tr><td><input type="checkbox" data-j="${j}" ${diff!==0?'':'disabled'} style="width:auto"></td><td>${esc(r.s.activity||r.s.title)}</td><td>${r.plan}분</td><td>${r.act}분 → ${nv}분</td><td style="color:${diff>0?'var(--ui-bad)':diff<0?'var(--ui-ok)':'inherit'}">${diff>0?'+':''}${diff}분</td></tr>`}).join('')}</table>`;
+  modal('리허설 결과',body,[['체크한 활동에 반영',(close,bg)=>{snap();$$('input[data-j]:checked',bg).forEach(c=>{const r=rows[+c.dataset.j];r.s.minutes=Math.max(5,Math.round(r.act/5)*5)});renderAll();close();toast('시간을 반영했어요. 전체 시간표가 다시 계산됐어요')},true]]);
+}
+
+/* ---------------- 기본 라이브러리 (일반 활동, 가상 예시) ---------------- */
+const SEED_LIB=[
+ {name:'그라운드룰 + 오프닝',tags:'열기, 공통',slides:[{type:'rules',session:'오프닝',activity:'오프닝',minutes:10,title:'오늘의 그라운드룰',lead:'편하게 말할 수 있도록 함께 지켜요',items:[{h:'직급 대신 닉네임',d:'오늘은 모두 같은 참가자예요'},{h:'틀린 답은 없어요',d:'"그건 안 돼요" 대신 "거기에 더하면?"'},{h:'끝까지 듣기',d:'고개 끄덕임과 맞장구로 힘을 보태요'},{h:'폰은 잠시 내려두기',d:'AhaSlides 쓸 때만 꺼내요'}],quote:'오늘은 정답을 찾는 날이 아니라, 서로의 생각을 꺼내는 날이에요.'}]},
+ {name:'AhaSlides 익명 체크인',tags:'열기, AhaSlides, 익명',slides:[{type:'aha',session:'오프닝',activity:'익명 체크인',minutes:10,title:'지금 내 마음은?',qtype:'Word Cloud',question:'오늘 워크샵에 오는 길, 내 기분을 한 단어로?',options:[]}]},
+ {name:'닉네임 만들기 (위인 + 형용사 변형)',tags:'아이스브레이킹, 정적',slides:[{type:'steps',session:'서로 알기',activity:'닉네임 만들기',minutes:15,title:'오늘의 닉네임을 만들어요',lead:'직급 없이 부를 이름이에요',items:[{h:'한 장에 존경하는 인물',d:'위인, 롤모델, 캐릭터 모두 좋아요'},{h:'다른 장에 형용사',d:'"수줍은", "용감한" 같은 말'},{h:'양옆 사람과 바꾸기',d:'받은 조합으로 새 닉네임 완성'},{h:'삼각명패에 쓰기',d:'한 명씩 닉네임과 이유 소개'}],quote:'예: "용감한 세종대왕", "수줍은 아이언맨"'}]},
+ {name:'짝꿍 인터뷰 + 소개',tags:'아이스브레이킹, 정적',slides:[{type:'steps',session:'서로 알기',activity:'짝꿍 인터뷰',minutes:20,title:'짝꿍을 인터뷰해요',lead:'다른 팀 사람과 짝을 지어요',items:[{h:'짝 맺기',d:'평소 함께 일하지 않는 사람과'},{h:'업무 밖 질문 3개',d:'주말엔? 요즘 빠진 것은? 최애 점심은?'},{h:'짝 대신 소개하기',d:'들은 이야기로 1분 소개'}]}]},
+ {name:'풍선탑 쌓기',tags:'팀빌딩, Active',slides:[
+   {type:'steps',session:'팀빌딩',activity:'풍선탑 쌓기',minutes:40,title:'협력의 풍선탑',lead:'조별로 가장 높은 풍선탑을 세워요',items:[{h:'전략 회의',d:'5분, 풍선을 만지지 않고 계획만'},{h:'빌딩',d:'20분, 풍선 40개와 테이프 1개'},{h:'측정과 시상',d:'가장 높은 탑이 우승, 커피쿠폰'}],layout:'img-right'},
+   {type:'rules',session:'팀빌딩',activity:'풍선탑 쌓기',minutes:0,title:'규칙',items:[{h:'벽·천장 금지',d:'탑은 스스로 서 있어야 해요'},{h:'측정 10초',d:'손을 떼고 10초 버티면 인정'},{h:'준비물만',d:'풍선과 테이프 외 사용 금지'}],quote:'끝나면 바로 커피 타임이에요!'}]},
+ {name:'고무줄 컵 타워',tags:'팀빌딩, Active',slides:[{type:'steps',session:'팀빌딩',activity:'컵 타워',minutes:45,title:'고무줄 컵 타워',lead:'손 대신 고무줄로 컵을 쌓아요',items:[{h:'룰 브리핑 · 5분',d:'4명이 끈 하나씩, 손으로 컵 터치 금지'},{h:'전략과 연습 · 10분',d:'테스트 런'},{h:'본선 · 10분',d:'3분 타이머 대결'},{h:'시상 · 10분',d:'1등 시상, 나머지는 가위바위보 커피'},{h:'디브리프 · 10분',d:'고무줄 장력처럼, 협업도 균형'}]}]},
+ {name:'스트레칭 + 퀴즈 (오후 Refresh)',tags:'Refresh, 점심 후',slides:[{type:'steps',session:'Refresh',activity:'스트레칭',minutes:10,title:'몸 깨우기 스트레칭',lead:'영상을 따라 10분',items:[{h:'목·어깨',d:''},{h:'손목·허리',d:''},{h:'다리',d:''}]},{type:'aha',session:'Refresh',activity:'뇌 깨우기 퀴즈',minutes:15,title:'뇌 깨우기 퀴즈',qtype:'Poll (객관식)',question:'퀴즈 문제를 넣으세요',options:['보기 1','보기 2','보기 3','보기 4']}]},
+ {name:'Rose / Thorn / Bud',tags:'공유, 발산, 현재 상태',slides:[
+   {type:'steps',session:'현재 돌아보기',activity:'Rose Thorn Bud',minutes:30,title:'우리의 Rose · Thorn · Bud',lead:'현재 상태를 세 가지로 나눠 봐요',items:[{h:'Rose (강점)',d:'잘 되고 있는 것'},{h:'Thorn (고충)',d:'힘들고 막히는 것'},{h:'Bud (기회)',d:'키워 볼 만한 싹'}],quote:'포스트잇 한 장에 하나씩, 5분 동안 개인 작성'},
+   {type:'output',session:'현재 돌아보기',activity:'Rose Thorn Bud',minutes:0,title:'결과물은 이런 모습이에요',easel:{title:'우리 팀 Rose · Thorn · Bud (예시)',cols:[{h:'Rose',notes:['서로 묻기 편한 분위기','회의가 짧아짐']},{h:'Thorn',notes:['요청이 메신저에 흩어짐','마감 주간에 야근 몰림']},{h:'Bud',notes:['주간 공유 15분','반복 업무 자동화']}]},items:[{h:'한 장에 하나',d:'짧은 문장으로'},{h:'붙이고 설명',d:'1인 4분'}]}]},
+ {name:'반대로 생각하기',tags:'발산, 대화',slides:[{type:'steps',session:'대화',activity:'반대로 생각하기',minutes:60,title:'최악의 팀을 만들어 볼까요?',lead:'반대로 생각하면 진짜 문제가 보여요',items:[{h:'최악 만들기 · 15분',d:'조별 주제로 "최악의 방법" 마구 내기'},{h:'뒤집기 · 20분',d:'최악을 하나씩 반대로 바꾸기'},{h:'한 문장 · 15분',d:'좋은 팀은 ___ 한다. 우리는 지금 몇 %?'},{h:'공유 · 10분',d:'AhaSlides에 올리고 투표'}]}]},
+ {name:'AI로 아이디어 발산 (프롬프트)',tags:'발산, AI, 프롬프트',slides:[{type:'prompt',session:'해결책 찾기',activity:'AI 발산',minutes:15,title:'AI에게 이렇게 물어보세요',lead:'빈칸만 우리 조 내용으로 바꿔서 쓰세요',prompt:'# 역할\n너는 조직 협업 문화 설계 전문가야.\n\n# 상황\n우리 팀은 {팀 상황}이고, {걸림돌} 때문에 어려움을 겪고 있어.\n\n# 요청\n이 걸림돌을 줄일 방법을 개인 차원 2개, 팀 차원 2개 제안해줘.\n\n# 조건\n- 다음 주부터 바로 할 수 있는 것\n- 큰 비용이나 제도 변경은 제외',tag:'프롬프트 페이지 · 공유 1'}]},
+ {name:'영향력의 원 → 1인치 룰',tags:'수렴, 규칙, 실행',slides:[
+   {type:'rules',session:'우리의 룰',activity:'1인치 룰',minutes:5,title:'바꿀 수 있는 1인치에 집중해요',items:[{h:'통제 밖',d:'조직 개편, 인력 충원, 평가 제도 → 오늘은 다루지 않아요'},{h:'내가 바꿀 수 있는 것',d:'내일 보낼 메신저 첫 문장 같은 행동'}]},
+   {type:'output',session:'우리의 룰',activity:'1인치 룰',minutes:25,title:'1인치 룰, 이런 모습이에요',lead:'조별로 2~3개를 정해요',easel:{title:'우리 조 1인치 룰 (예시)',cols:[{h:'Rule 1 · 말머리',notes:['[긴급] [오늘] [이번주] 말머리 붙이기']},{h:'Rule 2 · 첫 문장',notes:['요청 전에 "지금 괜찮으세요?" 한 줄']},{h:'Rule 3 · 답장',notes:['바로 못 하면 "확인했어요, 3시까지" 먼저']}]},items:[{h:'행동으로',d:'"잘하자"가 아니라 "~한다"'},{h:'내일부터',d:'바로 할 수 있는 것만'}]}]},
+ {name:'갤러리 워크 + 도트 투표',tags:'수렴, 교차 검토',slides:[{type:'steps',session:'공유',activity:'갤러리 워크',minutes:20,title:'갤러리 워크',lead:'다른 조 결과물을 돌며 보태요',items:[{h:'돌아보기 · 12분',d:'포스트잇으로 조언·질문 남기기 (비판보다 보완)'},{h:'도트 투표 · 5분',d:'1인 스티커 5개, 한 항목에 최대 3개'},{h:'돌아와서 · 3분',d:'도움 된 조언 1개 고르기'}]}]},
+ {name:'월드 카페',tags:'교차 검토, 수렴',slides:[{type:'steps',session:'공유',activity:'월드 카페',minutes:20,title:'월드 카페',lead:'조장은 남고, 나머지는 다른 조로',items:[{h:'조장은 남아서',d:'우리 조 결과를 설명하고 조언을 받아 적기'},{h:'조원은 돌아가며',d:'라운드마다 다른 조로 이동해 조언'},{h:'제자리로',d:'받은 조언으로 보충'}]}]},
+ {name:'럭키 드로우 (쉬는 시간)',tags:'뽑기, 보상, 쉬는 시간',slides:[{type:'draw',session:'쉬는 시간',activity:'럭키 드로우',minutes:0,title:'럭키 드로우!',lead:'제시간에 돌아온 분 중 한 명에게 커피를',items:[{h:'용감한 세종대왕'},{h:'수줍은 아이언맨'},{h:'졸린 이순신'},{h:'배고픈 셜록'}],removeDrawn:true}]},
+ {name:'최악 주제 랜덤 배정',tags:'뽑기, 반대로 생각하기',slides:[{type:'draw',session:'대화',activity:'주제 뽑기',minutes:5,title:'우리 조의 최악 주제는?',lead:'조장이 나와서 한 번씩 돌려요',items:[{h:'최악의 회의'},{h:'최악의 보고'},{h:'최악의 신입 온보딩'},{h:'최악의 협업 요청'}],removeDrawn:true}]},
+ {name:'퀴즈 정답 카드 (뒤집기)',tags:'퀴즈, 카드, 공개',slides:[{type:'rules',session:'Refresh',activity:'우리 팀 퀴즈',minutes:15,title:'우리 팀 퀴즈',lead:'조별로 답을 적고, 카드를 하나씩 뒤집어요',reveal:'flip',items:[{f:'Q1',h:'우리 팀 평균 근속은?',d:'정답: 7.4년'},{f:'Q2',h:'가장 많이 먹은 점심 메뉴는?',d:'정답: 김치찌개'},{f:'Q3',h:'회의가 가장 많은 요일은?',d:'정답: 월요일'}]}]},
+ {name:'쉬는 시간 10분',tags:'쉬는 시간',slides:[{type:'break',session:'쉬는 시간',minutes:10,title:'Break Time',lead:'다음 세션은 제시간에 시작해요 · 럭키 드로우 있어요'}]},
+ {name:'마무리: 오늘의 한마디 + 체크아웃 & 익명 만족도 조사',tags:'닫기, AhaSlides',slides:[{type:'aha',session:'마무리',activity:'오늘의 한마디',minutes:10,title:'오늘의 한마디',qtype:'Word Cloud',question:'오늘 가장 기억에 남는 한마디는?',options:[]},{type:'aha',session:'마무리',activity:'체크아웃 & 익명 만족도 조사',minutes:5,title:'체크아웃 & 익명 만족도 조사',qtype:'Open Ended',question:'오늘 워크샵에서 좋았던 점, 아쉬운 점, 바라는 점을 자유롭게 적어 주세요. 모든 응답은 익명이에요.',options:[]}]}
+];
+
+/* ---------------- 시작 ---------------- */
+function boot(){
+  let d=null;const ls=id=>{try{const r=localStorage.getItem(KEY+id);return r?normalize(JSON.parse(r)):null}catch(e){return null}};
+  try{const raw=$('#ws-data').textContent.trim();if(raw&&raw!=='null')d=normalize(JSON.parse(raw))}catch(e){console.error(e)}
+  if(d){
+    // 이 파일로 작업하다 저장하지 않은 수정이 브라우저에 남아 있으면 물어봄
+    const kept=ls(d.meta.id);
+    if(kept&&kept.meta.savedAt>(d.meta.savedAt||0)+2000&&confirm('이 워크샵을 고치다가 HTML로 저장하지 않은 내용이 브라우저에 남아 있어요.\n그 내용을 불러올까요? (취소하면 파일에 저장된 내용으로 열어요)'))d=kept;
+  }else{
+    let last=null;try{last=localStorage.getItem(LASTKEY)}catch(e){}
+    d=last?ls(last):null;
+  }
+  doc=d||blankDoc();
+  shell();renderAll();
+  if(location.hash==='#overview'){document.body.classList.remove('editing');const t=computeTiming(doc);document.body.innerHTML=`<div style="display:grid;grid-template-columns:repeat(2,640px);gap:16px;padding:16px;background:#cbd5e1">${doc.slides.map((s,i)=>`<div style="width:640px;height:360px;overflow:hidden;position:relative"><div style="transform:scale(.5);transform-origin:0 0">${renderSlide(doc,i,t,doc.slides.length)}</div></div>`).join('')}</div>`}
+}
+window.WS={THEMES,SEED_LIB,computeTiming,buildHTML,get doc(){return doc}};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
+</body>
+</html>
