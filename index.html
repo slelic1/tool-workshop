@@ -58,6 +58,11 @@ label{display:block;font-size:12px;color:var(--ui-sub);margin:9px 0 3px}
 table.rt{border-collapse:collapse;width:100%;font-size:12.5px}
 table.rt td,table.rt th{border-bottom:1px solid var(--ui-line);padding:5px 6px;text-align:left}
 pre.out{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--ui-line);border-radius:6px;padding:10px;font-size:12.5px;max-height:55vh;overflow:auto}
+.ast-step{border:1px solid var(--ui-line);border-radius:8px;padding:12px 14px;margin-bottom:10px;background:#fafbfc}
+.ast-step h4{margin:0 0 8px;font-size:13.5px;display:flex;align-items:center;gap:6px;color:var(--ui-text)}
+.ast-num{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--ui-acc);color:#fff;font-size:11.5px;font-weight:800;align-items:center;justify-content:center;flex:none}
+.ast-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:640px){.ast-grid{grid-template-columns:1fr}}
 #present{position:fixed;inset:0;background:#000;z-index:100;display:flex;align-items:center;justify-content:center}
 #present .ptimer{position:fixed;right:14px;bottom:12px;background:rgba(0,0,0,.65);color:#fff;font-size:15px;padding:6px 12px;border-radius:8px;font-variant-numeric:tabular-nums}
 #present .ptimer.over{background:rgba(185,28,28,.85)}
@@ -519,6 +524,7 @@ function shell(){
   <div id="topbar">
     <span class="brand">워크샵 스튜디오</span>
     <button id="bNew">새로 만들기</button>
+    <button id="bAssist" class="pri">AI 설계 도우미</button>
     <button id="bImport">원본 가져오기</button>
     <button id="bExportJson">원본 보기</button>
     <button id="bSave" class="pri">HTML로 저장</button>
@@ -549,6 +555,7 @@ function shell(){
     <div id="panel"></div>
   </div></div>`;
   $('#bNew').onclick=()=>{if(confirm('지금 문서를 지우고 새로 만들까요? (먼저 HTML로 저장해 두세요)')){snap();doc=blankDoc();sel=0;renderAll()}};
+  $('#bAssist').onclick=assistModal;
   $('#bImport').onclick=importModal;
   $('#bExportJson').onclick=jsonModal;
   $('#bSave').onclick=saveHTML;
@@ -741,15 +748,116 @@ function modal(title,body,buttons){
   (buttons||[]).forEach(([label,fn,pri])=>{const b=document.createElement('button');b.textContent=label;if(pri)b.className='pri';b.onclick=()=>fn(close,bg);$('footer',bg).appendChild(b)});
   return bg;
 }
+function extractJSON(raw){
+  const s=String(raw||'').trim();
+  const tryParse=t=>{try{const o=JSON.parse(t);if(o&&Array.isArray(o.slides))return o}catch(e){}return null};
+  const blocks=[...s.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)];
+  for(let i=blocks.length-1;i>=0;i--){const o=tryParse(blocks[i][1].trim());if(o)return o}
+  let stripped=s.replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+  let o=tryParse(stripped);if(o)return o;
+  for(let i=0;i<s.length;i++){
+    if(s[i]!=='{')continue;
+    const sub=s.slice(i,s.lastIndexOf('}')+1);
+    if(sub.includes('"slides"')){o=tryParse(sub);if(o)return o}
+  }
+  const a=s.indexOf('{'),b=s.lastIndexOf('}');
+  if(a>=0&&b>a)return JSON.parse(s.slice(a,b+1));
+  throw new Error('JSON 형식을 찾지 못했어요');
+}
+function importTextToDoc(raw){
+  const d=normalize(extractJSON(raw));
+  snap();doc=d;sel=0;renderAll();
+  return doc.slides.length;
+}
 function importModal(){
-  modal('원본 가져오기',`<p style="margin-top:0">Gemini나 Claude가 만든 <b>원본(JSON)</b>을 붙여넣으세요. 지금 문서는 바뀌기 전에 되돌리기 목록에 남아요.</p><textarea id="impT" rows="16" placeholder='{"meta":{...},"slides":[...]}'></textarea><p style="color:var(--ui-sub);font-size:12px">앞뒤에 \`\`\`json 같은 표시가 붙어 있어도 괜찮아요.</p>`,[
+  modal('원본 가져오기',`<p style="margin-top:0">AI가 만든 <b>원본(JSON)</b>을 붙여넣으세요. 지금 문서는 바뀌기 전에 되돌리기 목록에 남아요.</p><textarea id="impT" rows="16" placeholder='{"meta":{...},"slides":[...]}'></textarea><p style="color:var(--ui-sub);font-size:12px">앞뒤에 설명 문장이나 \`\`\`json 표시가 붙어 있어도 자동으로 골라 읽어요.</p>`,[
     ['파일에서 열기',(c)=>{const i=document.createElement('input');i.type='file';i.accept='.json,.html,.txt';i.onchange=()=>{const r=new FileReader();r.onload=()=>{let t=r.result;const m=/<script id="ws-data" type="application\/json">([\s\S]*?)<\/script>/.exec(t);if(m)t=m[1];$('#impT').value=t};r.readAsText(i.files[0])};i.click()}],
     ['가져오기',(close)=>{
-      let t=$('#impT').value.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
-      const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a)t=t.slice(a,b+1);
-      try{const d=normalize(JSON.parse(t));snap();doc=d;sel=0;renderAll();close();toast(`슬라이드 ${doc.slides.length}장을 가져왔어요`)}catch(e){alert('읽을 수 없어요: '+e.message)}
+      try{const n=importTextToDoc($('#impT').value);close();toast(`슬라이드 ${n}장을 가져왔어요`)}catch(e){alert('읽을 수 없어요: '+e.message)}
     },true]
   ]);
+}
+let assistDraft={kind:'조직 변화 · 팀빌딩',title:'',start:'09:00',end:'18:00',lunch:'12:00~13:00',people:'18명 · 3개 조',goal:'',notes:'',mode:'both'};
+function buildAssistPrompt(v){
+  const isOne=v.mode==='tt';
+  const libNames=SEED_LIB.filter(x=>!x.slides.every(s=>s.type==='break')).map(x=>`- ${x.name} (${x.slides.reduce((a,s)=>a+(+s.minutes||0),0)}분)`).join('\n');
+  return `너는 경험 많은 워크샵 퍼실리테이터 설계 파트너야. 아래 [워크샵 조건]을 보고, 검증된 운영 규칙과 활동으로 워크샵을 설계해줘.
+※ 입력에 회사·부서 고유명사가 있으면 일반 명사(예: A팀, 리더)로 바꿔서 출력해.
+
+[워크샵 조건]
+- 유형: ${v.kind}
+- 주제/이름: ${v.title||'미정 (목적에 맞게 제안)'}
+- 시간: ${v.start||'09:00'} ~ ${v.end||'18:00'}${v.lunch?` (점심 ${v.lunch})`:''}
+- 인원/구성: ${v.people||'미정'}
+- 핵심 목적·결과물: ${v.goal||'(아래 메모 참고)'}
+- 특징·제약·인터뷰 메모: ${v.notes||'없음'}
+
+[반드시 지킬 설계 규칙]
+1. 50분 규칙: 쉬는 시간 없이 이어지는 진행은 활동이 여러 개여도 합쳐서 50분을 넘지 말고, 뒤에 10~20분 쉬는 시간을 배치해 (점심·마지막 마무리 뒤 제외).
+2. 여유 숨기기: 활동 안에 여유 시간을 나눠 숨겨 목표 종료보다 15~30분 일찍 끝나게 구성해.
+3. 리더 자리: 솔직한 고충/속마음 공유 세션이 있으면 리더 퇴장 → 결과 공유 때 복귀로 배치해.
+4. 만족도 핵심: 동료와 생각을 비교·공감하는 활동(짝 인터뷰, 갤러리 워크, 월드 카페 등)을 넣고, 주제 사전 공유·후속 실행 계획 안내·노트북 유무에 맞는 환경(모바일이면 짝 협업, 벽면 부착은 A3 양식)을 반영해.
+5. 마지막 고정: 마지막 활동은 항상 "체크아웃 & 익명 만족도 조사" (AhaSlides Open Ended 익명 주관식, 점수형 금지).
+
+[스튜디오 기본 활동 목록 (가능하면 이 이름을 우선 활용)]
+${libNames}
+
+[출력 방식]
+1) 먼저 아래 6열 마크다운 표로 의뢰자용 타임테이블을 작성해 (활동 ID·내부 규칙 번호는 표에 쓰지 마):
+| 구분 | 시간 | 소요 시간 | 세션명 | 주요 내용 | 준비물 |
+${isOne?`
+2) 이어서 확인이 필요한 가정이나 의뢰자에게 물어볼 문장 최대 3개를 적어줘.
+(사용자가 "확정"이라고 답하면 아래 스튜디오 JSON 형식으로 바로 출력할 수 있게 준비해 둬.)`
+:`
+2) 그 바로 아래에 \`\`\`json 코드블록 하나로 워크샵 스튜디오 원본(JSON)을 출력해줘.
+- 슬라이드 1장 = 활동 1개. 시작 슬라이드에만 minutes를 넣고 같은 활동의 부가 슬라이드는 minutes 0.
+- 시각은 쓰지 마 (meta.start와 minutes로 자동 계산). 표의 각 행 소요 시간과 슬라이드 minutes 합이 같아야 해.
+- 결과물 예시가 필요한 활동은 type "output" + easel, AhaSlides 질문은 type "aha", AI 프롬프트는 type "prompt", 퀴즈·비공개 카드 뒤집기는 type "rules"에 "reveal":"flip"과 item별 "f":"앞면"을 넣어.
+- theme: sky / coral(팀빌딩) / forest(성장·회고) / midnight(AI·전략) / pastel(공감) / mono 중 선택.
+{"meta":{"title":"워크샵 이름","start":"${v.start||'09:00'}","end":"${v.end||'18:00'}","theme":"coral","ahaUrl":"ahaslides.com/","ahaCode":""},"slides":[{"type":"cover","info":"일시 · 인원","title":"제목","lead":"부제","quote":"진행자 한마디"},{"type":"agenda","session":"오프닝","title":"오늘의 일정"},{"type":"rules","session":"오프닝","activity":"오프닝","minutes":10,"title":"그라운드룰","items":[{"h":"제목","d":"설명"}]},{"type":"steps","session":"세션 1 · 이름","activity":"활동","minutes":30,"title":"안내 제목","lead":"한 줄 목적","items":[{"h":"단계 · 10분","d":"설명"}],"quote":"한마디"},{"type":"aha","session":"마무리","activity":"체크아웃 & 익명 만족도 조사","minutes":10,"title":"체크아웃 & 익명 만족도 조사","qtype":"Open Ended","question":"오늘 워크샵에서 좋았던 점, 아쉬운 점, 바라는 점을 자유롭게 적어 주세요. 모든 응답은 익명이에요.","options":[]},{"type":"closing","title":"수고하셨습니다","lead":"마무리 한마디"}]}`}`;
+}
+function assistModal(){
+  const d=assistDraft;
+  const kinds=['조직 변화 · 팀빌딩','신규 과정 입과 · 네트워킹','전략 · 비전 수립','공감 · 고충 대화','요구사항 · AI 과제 발굴'];
+  const body=`
+  <p style="margin-top:0;color:var(--ui-sub);font-size:12.5px">별도 파일을 주고받거나 Skill을 만들지 않아도, <b>ChatGPT · Claude · Gemini · 사내 AI</b> 아무 곳에나 아래 순서대로 바로 쓸 수 있어요.</p>
+  <div class="ast-step">
+    <h4><span class="ast-num">1</span> 조건을 적고 프롬프트 복사하기 <span style="font-weight:400;font-size:12px;color:var(--ui-sub)">(회사 기밀·실명은 일반 명사로)</span></h4>
+    <div class="ast-grid">
+      <div><label style="margin-top:0">워크샵 유형</label><select id="aKind">${kinds.map(k=>`<option${k===d.kind?' selected':''}>${k}</option>`).join('')}</select></div>
+      <div><label style="margin-top:0">워크샵 이름 / 주제</label><input id="aTitle" value="${esc(d.title)}" placeholder="예: 두 파트 원팀 + AI 아이디어 워크샵"></div>
+    </div>
+    <div class="ast-grid" style="margin-top:6px">
+      <div class="row"><div><label style="margin-top:0">시작</label><input id="aStart" value="${esc(d.start)}"></div><div><label style="margin-top:0">종료</label><input id="aEnd" value="${esc(d.end)}"></div><div><label style="margin-top:0">점심 (없으면 비움)</label><input id="aLunch" value="${esc(d.lunch)}" placeholder="12:00~13:00"></div></div>
+      <div><label style="margin-top:0">인원 · 조 구성</label><input id="aPeople" value="${esc(d.people)}" placeholder="예: 18명 3개 조 (시니어 3명 포함)"></div>
+    </div>
+    <label>핵심 목적 · 꼭 얻고 싶은 것</label>
+    <textarea id="aGoal" rows="2" placeholder="예: ① 서로 업무 이해해 오해 풀기  ② AI 실무 아이디어 1건씩 도출">${esc(d.goal)}</textarea>
+    <label>특이사항 · 제약 · 인터뷰 메모</label>
+    <textarea id="aNotes" rows="2" placeholder="예: 속마음 세션에 리더 퇴장, 노트북 없음(블루투스 키보드), 우수 3건 내년 반영">${esc(d.notes)}</textarea>
+    <div class="row" style="margin-top:8px;align-items:center">
+      <div><label style="margin-top:0">받을 결과 형식</label><select id="aMode"><option value="both"${d.mode==='both'?' selected':''}>타임테이블 + 스튜디오 JSON 한 번에 받기 (추천)</option><option value="tt"${d.mode==='tt'?' selected':''}>타임테이블 초안만 먼저 받기 (의뢰자 컨펌용)</option></select></div>
+      <div style="flex:0 0 auto;align-self:flex-end"><button id="aCopy" class="pri">1. AI 설계 프롬프트 복사</button></div>
+    </div>
+    <details style="margin-top:8px;font-size:12px;color:var(--ui-sub)"><summary style="cursor:pointer">복사될 프롬프트 미리보기</summary><pre id="aPrev" class="out" style="max-height:140px;margin-top:6px"></pre></details>
+  </div>
+  <div class="ast-step">
+    <h4><span class="ast-num">2</span> 평소 쓰는 AI에 붙여넣고 답변 받기</h4>
+    <div style="font-size:12.5px;color:var(--ui-text);line-height:1.5">ChatGPT · Claude · Gemini 새 대화창에 그대로 붙여넣어 실행하세요.<br><span style="color:var(--ui-sub)">※ "타임테이블 초안만 먼저"를 고르셨다면, 수정 후 AI에게 <b>"확정했으니 위 JSON 형식으로 줘"</b>라고 하시면 됩니다.</span></div>
+  </div>
+  <div class="ast-step" style="margin-bottom:0">
+    <h4><span class="ast-num">3</span> AI가 준 결과 붙여넣어 슬라이드 만들기</h4>
+    <textarea id="aOut" rows="5" placeholder="AI 답변 전체 또는 \`\`\`json ... \`\`\` 부분을 그대로 붙여넣으세요"></textarea>
+    <div style="display:flex;justify-content:flex-end;margin-top:8px"><button id="aBuild" class="pri">3. 슬라이드 바로 만들기</button></div>
+  </div>`;
+  const bg=modal('AI 설계 도우미 (모든 AI 공용)',body,[]);
+  bg.querySelector('.modal').style.width='min(860px,96vw)';
+  const readForm=()=>({kind:$('#aKind',bg).value,title:$('#aTitle',bg).value.trim(),start:$('#aStart',bg).value.trim(),end:$('#aEnd',bg).value.trim(),lunch:$('#aLunch',bg).value.trim(),people:$('#aPeople',bg).value.trim(),goal:$('#aGoal',bg).value.trim(),notes:$('#aNotes',bg).value.trim(),mode:$('#aMode',bg).value});
+  const sync=()=>{assistDraft=readForm();$('#aPrev',bg).textContent=buildAssistPrompt(assistDraft)};
+  ['aKind','aTitle','aStart','aEnd','aLunch','aPeople','aGoal','aNotes','aMode'].forEach(id=>{const el=$('#'+id,bg);el.addEventListener('input',sync);el.addEventListener('change',sync)});
+  sync();
+  $('#aCopy',bg).onclick=()=>{sync();copyText(buildAssistPrompt(assistDraft));toast('프롬프트를 복사했어요! 쓰시는 AI에 붙여넣으세요')};
+  $('#aBuild',bg).onclick=()=>{try{const n=importTextToDoc($('#aOut',bg).value);bg.remove();toast(`슬라이드 ${n}장을 만들었어요! 라이브러리에서 예시·카드 교체도 가능해요`)}catch(e){alert('JSON을 읽지 못했어요: '+e.message+'\n\n※ 타임테이블만 받으셨다면 AI에게 "확정했으니 스튜디오 JSON으로 줘"라고 요청해 주세요.')}};
 }
 function jsonModal(){
   const t=JSON.stringify(doc,(k,v)=>k==='img'&&v?'(이미지 생략)':v,2);
