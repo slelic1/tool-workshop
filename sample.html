@@ -1076,6 +1076,43 @@ const SVG_DAYMAP=svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64
 </g>
 <text x="320" y="467" text-anchor="middle" font-family="Malgun Gothic,sans-serif" font-size="13" font-weight="700" fill="#475569">범례:  🔴 블랙아웃(연락 불가)   ·   🟡 러시 존(마감·예민)   ·   🟢 골든타임(소통 원활)</text>
 </svg>`);
+const SVG_CUPTOWER=svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440">
+<rect width="560" height="440" rx="18" fill="#fffdf8" stroke="#cbd5e1" stroke-width="2"/>
+<text x="280" y="38" text-anchor="middle" font-family="Malgun Gothic,sans-serif" font-size="21" font-weight="800" fill="#1e3a8a">예시 · 4인 협동 고무줄 컵 타워</text>
+<rect x="135" y="72" width="290" height="290" rx="20" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+<g transform="translate(0,12)">
+  <polygon points="212,326 248,326 243,292 217,292" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+  <polygon points="262,326 298,326 293,292 267,292" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+  <polygon points="312,326 348,326 343,292 317,292" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+  <polygon points="237,290 273,290 268,256 242,256" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
+  <polygon points="287,290 323,290 318,256 292,256" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
+</g>
+<line x1="92" y1="110" x2="255" y2="195" stroke="#475569" stroke-width="3" stroke-dasharray="5 3"/>
+<line x1="468" y1="110" x2="305" y2="195" stroke="#475569" stroke-width="3" stroke-dasharray="5 3"/>
+<line x1="92" y1="305" x2="255" y2="215" stroke="#475569" stroke-width="3" stroke-dasharray="5 3"/>
+<line x1="468" y1="305" x2="305" y2="215" stroke="#475569" stroke-width="3" stroke-dasharray="5 3"/>
+<polygon points="256,232 304,232 296,184 264,184" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/>
+<ellipse cx="280" cy="205" rx="30" ry="12" fill="none" stroke="#ea580c" stroke-width="5"/>
+<text x="280" y="168" text-anchor="middle" font-family="Malgun Gothic,sans-serif" font-size="13" font-weight="800" fill="#ea580c">고무줄 장력으로 컵 잡기</text>
+<g font-family="Malgun Gothic,sans-serif" font-size="13" font-weight="800" text-anchor="middle">
+  <circle cx="80" cy="96" r="24" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
+  <text x="80" y="101" fill="#1e40af">팀원 1</text>
+  <text x="80" y="135" font-size="12" fill="#2563eb">↖ 당기기</text>
+  <circle cx="480" cy="96" r="24" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+  <text x="480" y="101" fill="#166534">팀원 2</text>
+  <text x="480" y="135" font-size="12" fill="#16a34a">↗ 당기기</text>
+  <circle cx="80" cy="316" r="24" fill="#ede9fe" stroke="#7c3aed" stroke-width="2.5"/>
+  <text x="80" y="321" fill="#5b21b6">팀원 3</text>
+  <text x="80" y="284" font-size="12" fill="#7c3aed">↙ 당기기</text>
+  <circle cx="480" cy="316" r="24" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
+  <text x="480" y="321" fill="#92400e">팀원 4</text>
+  <text x="480" y="284" font-size="12" fill="#d97706">↘ 당기기</text>
+</g>
+<rect x="44" y="384" width="210" height="34" rx="17" fill="#fee2e2" stroke="#fca5a5" stroke-width="1.5"/>
+<text x="149" y="406" text-anchor="middle" font-family="Malgun Gothic,sans-serif" font-size="14" font-weight="800" fill="#b91c1c">✋ 손으로 컵 터치 금지</text>
+<rect x="272" y="384" width="244" height="34" rx="17" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.5"/>
+<text x="394" y="406" text-anchor="middle" font-family="Malgun Gothic,sans-serif" font-size="14" font-weight="800" fill="#0369a1">↔ 4명이 힘 맞춰 벌리고·놓기</text>
+</svg>`);
 const SEED_LIB=[
  {name:'그라운드룰 + 오프닝',tags:'열기, 공통',slides:[{type:'rules',session:'오프닝',activity:'오프닝',minutes:10,title:'오늘의 그라운드룰',lead:'편하게 말할 수 있도록 함께 지켜요',items:[{h:'직급 대신 닉네임',d:'오늘은 모두 같은 참가자예요'},{h:'틀린 답은 없어요',d:'"그건 안 돼요" 대신 "거기에 더하면?"'},{h:'끝까지 듣기',d:'고개 끄덕임과 맞장구로 힘을 보태요'},{h:'폰은 잠시 내려두기',d:'AhaSlides 쓸 때만 꺼내요'}],quote:'오늘은 정답을 찾는 날이 아니라, 서로의 생각을 꺼내는 날이에요.'}]},
  {name:'AhaSlides 익명 체크인',tags:'열기, AhaSlides, 익명',slides:[{type:'aha',session:'오프닝',activity:'익명 체크인',minutes:10,title:'지금 내 마음은?',qtype:'Word Cloud',question:'오늘 워크샵에 오는 길, 내 기분을 한 단어로?',options:[]}]},
@@ -1084,7 +1121,7 @@ const SEED_LIB=[
  {name:'풍선탑 쌓기',tags:'팀빌딩, Active',slides:[
    {type:'steps',session:'팀빌딩',activity:'풍선탑 쌓기',minutes:40,title:'협력의 풍선탑',lead:'조별로 가장 높은 풍선탑을 세워요',items:[{h:'전략 회의',d:'5분, 풍선을 만지지 않고 계획만'},{h:'빌딩',d:'20분, 풍선 40개와 테이프 1개'},{h:'측정과 시상',d:'가장 높은 탑이 우승, 커피쿠폰'}],layout:'img-right'},
    {type:'rules',session:'팀빌딩',activity:'풍선탑 쌓기',minutes:0,title:'규칙',items:[{h:'벽·천장 금지',d:'탑은 스스로 서 있어야 해요'},{h:'측정 10초',d:'손을 떼고 10초 버티면 인정'},{h:'준비물만',d:'풍선과 테이프 외 사용 금지'}],quote:'끝나면 바로 커피 타임이에요!'}]},
- {name:'고무줄 컵 타워',tags:'팀빌딩, Active',slides:[{type:'steps',session:'팀빌딩',activity:'컵 타워',minutes:45,title:'고무줄 컵 타워',lead:'손 대신 고무줄로 컵을 쌓아요',items:[{h:'룰 브리핑 · 5분',d:'4명이 끈 하나씩, 손으로 컵 터치 금지'},{h:'전략과 연습 · 10분',d:'테스트 런'},{h:'본선 · 10분',d:'3분 타이머 대결'},{h:'시상 · 10분',d:'1등 시상, 나머지는 가위바위보 커피'},{h:'디브리프 · 10분',d:'고무줄 장력처럼, 협업도 균형'}]}]},
+ {name:'고무줄 컵 타워',tags:'팀빌딩, Active, 예시',slides:[{type:'steps',session:'팀빌딩',activity:'컵 타워',minutes:45,title:'고무줄 컵 타워',lead:'4명이 끈 하나씩 잡고 고무줄 장력만으로 컵을 쌓아요',layout:'img-right',fit:'contain',img:SVG_CUPTOWER,items:[{h:'룰 브리핑 · 5분',d:'4명이 끈 하나씩, 손으로 컵 터치 금지'},{h:'전략과 연습 · 10분',d:'힘 균형 맞추기 테스트 런'},{h:'본선 · 10분',d:'3분 타이머 피라미드 대결'},{h:'시상 · 10분',d:'1등 시상, 나머지는 가위바위보 커피'},{h:'디브리프 · 10분',d:'고무줄 장력처럼, 협업도 균형'}]}]},
  {name:'스트레칭 + 퀴즈 (오후 Refresh)',tags:'Refresh, 점심 후',slides:[{type:'steps',session:'Refresh',activity:'스트레칭',minutes:10,title:'몸 깨우기 스트레칭',lead:'영상을 따라 10분',items:[{h:'목·어깨',d:''},{h:'손목·허리',d:''},{h:'다리',d:''}]},{type:'aha',session:'Refresh',activity:'뇌 깨우기 퀴즈',minutes:15,title:'뇌 깨우기 퀴즈',qtype:'Poll (객관식)',question:'퀴즈 문제를 넣으세요',options:['보기 1','보기 2','보기 3','보기 4']}]},
  {name:'Rose / Thorn / Bud',tags:'공유, 발산, 현재 상태',slides:[
    {type:'steps',session:'현재 돌아보기',activity:'Rose Thorn Bud',minutes:30,title:'우리의 Rose · Thorn · Bud',lead:'현재 상태를 세 가지로 나눠 봐요',items:[{h:'Rose (강점)',d:'잘 되고 있는 것'},{h:'Thorn (고충)',d:'힘들고 막히는 것'},{h:'Bud (기회)',d:'키워 볼 만한 싹'}],quote:'포스트잇 한 장에 하나씩, 5분 동안 개인 작성'},
@@ -1119,9 +1156,20 @@ const SEED_LIB=[
  {name:'AI 1:1 컨설팅 과제 빌딩 + A3 캔버스',tags:'발산, AI 과제, A3',slides:[
    {type:'steps',session:'과제 구체화',activity:'AI 과제 A3 빌딩',minutes:50,title:'AI 1:1 컨설팅으로 내 과제 구체화하기',lead:'개인 AI 코치와 대화해 내 실무 시나리오를 A3 캔버스에 옮겨요',items:[{h:'목표 선택 · 5분',d:'파트 단·장기 목표 중 내 실무와 직결된 1개 선택'},{h:'AI 1:1 문답 · 20분',d:'내 업무 맥락을 주고 실행 시나리오·기대효과 구체화'},{h:'A3 캔버스 작성 · 25분',d:'큰 글씨(마커펜)로 A3 양식에 그려 벽면에 부착'}],quote:'A4에 작게 쓰면 갤러리 워크 때 안 보여요. 키워드 중심으로 큼직하게 적어요.'},
    {type:'output',session:'과제 구체화',activity:'AI 과제 A3 빌딩',minutes:0,title:'A3 과제 캔버스 (예시)',easel:{title:'나의 AI 실행 과제 (예시)',cols:[{h:'현재 불편',notes:['주간 데이터 취합 3시간 소요','담당자마다 양식이 다름']},{h:'AI 해결 방식',notes:['표준 입력 + 요약 프롬프트','이상 수치 자동 하이라이트']},{h:'기대 효과',notes:['취합 3시간 → 20분 단축','다음 주 내 업무 1건 시범 적용']}]},items:[{h:'A3에 큼직하게',d:'멀리서도 읽히게 키워드 위주로'},{h:'첫 적용까지',d:'거창한 개발보다 다음 주 할 수 있는 1단계'}]}]},
- {name:'호응으로 소통하라',tags:'팀빌딩, Active, 소통, 무준비물',slides:[
-   {type:'steps',session:'팀빌딩',activity:'호응으로 소통하라',minutes:30,title:'호응으로 소통하라!',lead:'말 대신 환호와 야유만으로 목표 행동을 이끌어 내요',items:[{h:'역할 정하기 · 3분',d:'동작 담당자 1명은 목표를 모른 채 무대/앞으로'},{h:'환호와 야유 · 20분',d:'맞는 방향이면 환호, 틀리면 야유만! (다른 말·손짓 금지)'},{h:'디브리핑 · 7분',d:'모호한 피드백 vs 정확히 의도가 통하는 소통의 조건'}],quote:'진행자는 환호·야유 외 부적절한 소통(말, 손짓)을 감독해요!'},
-   {type:'rules',session:'팀빌딩',activity:'호응으로 소통하라',minutes:0,title:'진행자용 미션 예시 (참가자에게 비공개)',lead:'필요한 것만 골라 쓰거나 숨겨서 활용하세요',items:[{h:'난이도 하 (5종)',d:'① 화이트보드 큰 동그라미+뚜껑 닫기 ② A4 반 1회 접기 ③ 손등 포스트잇+손 흔들기 ④ 의자 당겨 앉기+무릎에 손 ⑤ 이젤패드 앞장 넘기기'},{h:'난이도 중 (5종)',d:'① 별(★) 포스트잇 화이트보드 중앙 부착 ② A4 지그재그 부채질 ③ 의자 끌어 이젤패드 마주 앉기 ④ A4 매직 김밥 말기 ⑤ 이젤패드 포스트잇 세로 3장'}]}]},
+ {name:'호응으로 소통하라',tags:'팀빌딩, Active, 소통, 무준비물, 카드',slides:[
+   {type:'steps',session:'팀빌딩',activity:'호응으로 소통하라',minutes:30,title:'호응으로 소통하라!',lead:'말 대신 환호와 야유만으로 목표 행동을 이끌어 내요',items:[{h:'역할 정하기 · 3분',d:'동작 담당자 1명은 화면을 등지고 앞/무대로'},{h:'환호와 야유 · 20분',d:'맞는 방향이면 환호, 틀리면 야유만! (다른 말·손짓 금지)'},{h:'디브리핑 · 7분',d:'모호한 피드백 vs 정확히 의도가 통하는 소통의 조건'}],quote:'진행자는 환호·야유 외 부적절한 소통(말, 손짓)을 감독해요!'},
+   {type:'rules',session:'팀빌딩',activity:'호응으로 소통하라',minutes:0,k:0.85,reveal:'flip',title:'진행자용 미션 예시 · 난이도 하 (참가자에게 비공개)',lead:'카드를 클릭하거나 → 키로 하나씩 뒤집어 팀원들에게만 보여 주세요',items:[
+     {f:'하 1',h:'화이트보드 동그라미',d:'매직을 집어 화이트보드로 이동해 큰 동그라미(O) 하나 그리고 뚜껑 닫기'},
+     {f:'하 2',h:'A4 딱 한 번 접기',d:'책상 위 A4용지 1장을 집어 정확히 반으로 1회 접은 뒤 내려놓기'},
+     {f:'하 3',h:'손등에 포스트잇',d:'포스트잇 1장을 떼어 본인 손등에 붙이고 가볍게 손 흔들기'},
+     {f:'하 4',h:'의자 정돈해 앉기',d:'비뚤어진 의자를 책상 쪽으로 당겨 앉은 뒤 양손을 무릎 위에 올리기'},
+     {f:'하 5',h:'이젤패드 한 장 넘기기',d:'이젤패드 거치대로 걸어가 맨 앞장 종이를 잡고 뒤로 1장 시원하게 넘기기'}]},
+   {type:'rules',session:'팀빌딩',activity:'호응으로 소통하라',minutes:0,k:0.85,reveal:'flip',title:'진행자용 미션 예시 · 난이도 중 (참가자에게 비공개)',lead:'카드를 클릭하거나 → 키로 하나씩 뒤집어 팀원들에게만 보여 주세요',items:[
+     {f:'중 1',h:'화이트보드 별(★) 부착',d:'포스트잇 1장에 매직으로 별(★)을 그린 뒤 화이트보드 한가운데에 붙이기'},
+     {f:'중 2',h:'A4 부채 만들어 부채질',d:'A4용지를 지그재그(주름 모양)로 여러 번 접어 부채 만들고 얼굴에 부채질하기'},
+     {f:'중 3',h:'의자 끌고 이젤 앞 앉기',d:'빈 의자 1개를 끌고 이젤패드 거치대 바로 앞까지 이동해 마주 보며 앉기'},
+     {f:'중 4',h:'A4 매직 김밥 말기',d:'매직 1자루를 A4용지 위에 올리고 돌돌 말아 원통으로 만든 뒤 가로로 내려놓기'},
+     {f:'중 5',h:'포스트잇 세로 3장 붙이기',d:'포스트잇 3장을 뜯어 이젤패드 상단부터 위에서 아래로 세로 일렬(신호등) 붙이기'}]}]},
  {name:'A4 파이프라인 볼 롤링 챌린지',tags:'팀빌딩, Active, 협업',slides:[
    {type:'steps',session:'팀빌딩',activity:'A4 파이프라인',minutes:40,title:'A4 파이프라인 볼 롤링 챌린지',lead:'A4용지로 공과 길을 만들어 가장 오래 굴러가게 해요',items:[{h:'제작 · 25분',d:'팀당 A4 50장, 테이프 1개, 가위 3개로 공 1개 + 길 만들기'},{h:'2회 측정 · 10분',d:'공이 끊임없이 흐른 시간 측정 (2회 중 최고 기록)'},{h:'시상 및 정리 · 5분',d:'활용한 회의실 기구 뒷정리 후 최종 순위 발표'}],quote:'준비물: A4용지(팀당 50장), 스카치테이프(팀당 1개), 가위(팀당 3개)'},
    {type:'rules',session:'팀빌딩',activity:'A4 파이프라인',minutes:0,title:'챌린지 규칙 8가지',items:[{h:'멈춤·바닥 종료',d:'5초 이상 완전히 멈추면 그 시점 인정 / 바닥 도달 시 즉시 종료'},{h:'터치·연결 금지',d:'공을 놓은 뒤 구조물 터치 금지 / 공에 다른 물건 연결 금지'},{h:'높이·기구 활용',d:'출발 높이는 이젤스탠드 이하 / 회의실 기구 활용 가능(뒷정리 필수)'},{h:'준비물·2회 도전',d:'제공 준비물만 사용 / 제한 시간 내 2회 측정 중 최고 기록 인정'}]}]},
