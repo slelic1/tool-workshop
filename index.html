@@ -524,6 +524,7 @@ function shell(){
     <button id="bSave" class="pri">HTML로 저장</button>
     <button id="bAha">AhaSlides 목록</button>
     <button id="bPrompts">프롬프트 목록</button>
+    <button id="bTimetable">타임테이블 복사</button>
     <button id="bLib">활동 라이브러리</button>
     <button id="bAll">한눈에 보기</button>
     <span class="sp"></span>
@@ -553,6 +554,7 @@ function shell(){
   $('#bSave').onclick=saveHTML;
   $('#bAha').onclick=ahaModal;
   $('#bPrompts').onclick=promptModal;
+  $('#bTimetable').onclick=timetableModal;
   $('#bLib').onclick=libModal;
   $('#bAll').onclick=()=>{
     const t=computeTiming(doc);const w=360;
@@ -763,6 +765,57 @@ function promptModal(){
   const t=rows.map((s,j)=>`===== ${s.tag||('프롬프트 '+(j+1))} · ${s.title} =====\n${s.prompt}`).join('\n\n');
   modal('프롬프트 페이지용 목록',rows.length?`<p style="margin-top:0">프롬프트 공유 페이지에 이 순서대로 붙여넣으세요.</p><pre class="out">${esc(t)}</pre>`:'<p>AI 프롬프트 슬라이드가 없어요.</p>',[['복사',()=>copyText(t),true]]);
 }
+function timetableRows(){
+  const t=computeTiming(doc);const groups=[];const byFirst=new Map();
+  doc.slides.forEach((s,i)=>{
+    const p=t.per[i];if(!p||!p.slot.min)return;
+    const k=p.slot.first;
+    if(!byFirst.has(k)){const g={slot:p.slot,slides:[]};byFirst.set(k,g);groups.push(g)}
+    byFirst.get(k).slides.push(s);
+  });
+  return groups.map(({slot,slides})=>{
+    const f=slides[0];
+    let div='',sessName='';
+    if(f.type==='break'){
+      div='쉬는 시간';sessName=f.title||'Break Time';
+    }else{
+      const parts=(f.session||'').split('·').map(x=>x.trim()).filter(Boolean);
+      div=parts[0]||(f.type==='closing'?'닫기':'세션');
+      const sub=parts.length>=2?parts.slice(1).join(' · '):'';
+      const act=(f.activity||f.title||TYPES[f.type]||'').trim();
+      sessName=sub&&act&&sub!==act&&!act.includes(sub)?`${sub} · ${act}`:(act||sub);
+    }
+    const lead=(f.lead||slides.find(x=>x.lead)?.lead||'').trim();
+    const purpose=f.type==='break'?'':(lead?`목적: ${lead}`:'');
+    const details=[];
+    slides.forEach(s=>{
+      if(s.type==='break'){if(s.lead)details.push(s.lead);return}
+      if((s.type==='steps'||s.type==='rules'||s.type==='output')&&(s.items||[]).length){
+        const hs=s.items.map(x=>x.h).filter(Boolean);
+        if(hs.length)details.push(hs.join(s.type==='steps'?' → ':' / '));
+      }else if(s.type==='aha'){
+        details.push(`AhaSlides(${s.qtype}): ${s.question}`);
+      }else if(s.type==='prompt'){
+        details.push('AI 프롬프트 실습');
+      }else if(s.type==='draw'){
+        details.push('랜덤 뽑기');
+      }
+    });
+    const content=[purpose,details.join(' / ')].filter(Boolean).join('\n');
+    const prep=slides.some(s=>s.type==='aha')?'AhaSlides':'';
+    return [div,`${fmt(slot.start)} ~ ${fmt(slot.end)}`,`${slot.min}분`,sessName,content,prep];
+  });
+}
+function timetableModal(){
+  const hdr=['구분','시간','소요 시간','세션명','주요 내용','준비물'];
+  const rows=timetableRows();
+  const q=v=>{const s=String(v||'');return /[\t\n"]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const tsv=[hdr,...rows].map(r=>r.map(q).join('\t')).join('\n');
+  const md=['| '+hdr.join(' | ')+' |','|'+hdr.map(()=>'---').join('|')+'|',...rows.map(r=>'| '+r.map(v=>String(v||'').replace(/\|/g,'/').replace(/\n/g,'<br>')).join(' | ')+' |')].join('\n');
+  const tbl=rows.length?`<p style="margin-top:0">의뢰자 공유용 6열 타임테이블이에요. <b>Excel 붙여넣기용 복사</b>를 누르면 각 행의 목적·세부 내용이 한 셀 안에 줄바꿈으로 들어가요.</p><table class="rt"><thead><tr>${hdr.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td style="vertical-align:top">${esc(v).replace(/\n/g,'<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<p>시간(분)이 들어간 슬라이드가 아직 없어요.</p>';
+  const bg=modal('의뢰자용 타임테이블 복사',tbl,rows.length?[['마크다운 복사',()=>copyText(md)],['Excel 붙여넣기용 복사',()=>copyText(tsv),true]]:[]);
+  bg.querySelector('.modal').style.width='min(1040px,96vw)';
+}
 function saveHTML(){
   const html=buildHTML();
   const name=(doc.meta.title||'workshop').replace(/[\\/:*?"<>|]/g,'_')+'.html';
@@ -924,6 +977,50 @@ function rehearsalReport(log,T){
 }
 
 /* ---------------- 기본 라이브러리 (일반 활동, 가상 예시) ---------------- */
+const svgUri=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.trim());
+const SVG_BRAIN=svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440">
+<rect width="560" height="440" rx="18" fill="#fffdf8" stroke="#cbd5e1" stroke-width="2"/>
+<text x="280" y="42" text-anchor="middle" font-family="Malgun Gothic,sans-serif" font-size="22" font-weight="800" fill="#1e3a8a">예시 · 나의 뇌구조</text>
+<g stroke="#334155" stroke-width="3" stroke-linejoin="round">
+  <path d="M160 115 C105 115 75 165 85 215 C65 250 85 310 135 325 C155 365 215 375 265 350 L265 100 C225 90 185 95 160 115 Z" fill="#dbeafe"/>
+  <path d="M265 100 L265 235 L465 210 C475 155 435 100 375 100 C335 90 295 92 265 100 Z" fill="#fef3c7"/>
+  <path d="M85 215 C65 250 85 310 135 325 C155 365 215 375 265 350 L265 235 L85 215 Z" fill="#dcfce7"/>
+  <path d="M265 235 L465 210 C485 255 460 315 415 330 C395 370 325 375 265 350 Z" fill="#ede9fe"/>
+  <ellipse cx="275" cy="235" rx="74" ry="52" fill="#ffe4e6"/>
+  <path d="M265 350 Q275 395 305 405 L245 405 Q255 385 250 355" fill="#f1f5f9"/>
+</g>
+<g font-family="Malgun Gothic,sans-serif" text-anchor="middle" fill="#0f172a">
+  <text x="175" y="160" font-size="18" font-weight="800">맡은 프로젝트</text><text x="175" y="185" font-size="15" fill="#1d4ed8">35%</text>
+  <text x="368" y="155" font-size="17" font-weight="800">점심 뭐 먹지?</text><text x="368" y="180" font-size="14" fill="#b45309">25%</text>
+  <text x="160" y="285" font-size="17" font-weight="800">주말 운동·수영</text><text x="160" y="310" font-size="14" fill="#15803d">20%</text>
+  <text x="382" y="290" font-size="17" font-weight="800">AI 공부</text><text x="382" y="315" font-size="14" fill="#6d28d9">12%</text>
+  <text x="275" y="232" font-size="16" font-weight="800">다음 여행</text><text x="275" y="254" font-size="13" fill="#be123c">8%</text>
+</g>
+</svg>`);
+const SVG_LIFEGRAPH=svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440">
+<rect width="560" height="440" rx="18" fill="#fffdf8" stroke="#cbd5e1" stroke-width="2"/>
+<text x="280" y="40" text-anchor="middle" font-family="Malgun Gothic,sans-serif" font-size="22" font-weight="800" fill="#1e3a8a">예시 · 나의 인생그래프 (7 포인트)</text>
+<line x1="65" y1="75" x2="65" y2="375" stroke="#475569" stroke-width="2.5"/>
+<line x1="65" y1="375" x2="520" y2="375" stroke="#475569" stroke-width="2.5"/>
+<line x1="65" y1="225" x2="515" y2="225" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 5"/>
+<g font-family="Malgun Gothic,sans-serif" font-size="14" fill="#64748b">
+  <text x="54" y="90" text-anchor="end">+</text><text x="54" y="230" text-anchor="end">0</text><text x="54" y="368" text-anchor="end">-</text>
+  <text x="95" y="400" text-anchor="middle">시작</text><text x="490" y="400" text-anchor="middle">현재</text>
+</g>
+<polyline fill="none" stroke="#0284c7" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" points="95,225 160,145 225,335 290,235 355,285 420,115 485,180"/>
+<g stroke="#fff" stroke-width="2.5">
+  <circle cx="95" cy="225" r="8" fill="#0284c7"/><circle cx="160" cy="145" r="9" fill="#16a34a"/>
+  <circle cx="225" cy="335" r="9" fill="#e11d48"/><circle cx="290" cy="235" r="8" fill="#0284c7"/>
+  <circle cx="355" cy="285" r="8" fill="#f59e0b"/><circle cx="420" cy="115" r="10" fill="#16a34a"/>
+  <circle cx="485" cy="180" r="8" fill="#0284c7"/>
+</g>
+<g font-family="Malgun Gothic,sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#0f172a">
+  <text x="95" y="205">① 입사</text><text x="160" y="125" fill="#15803d">② 첫 성과</text>
+  <text x="225" y="362" fill="#be123c">③ 슬럼프(최저)</text><text x="290" y="213">④ 전환점</text>
+  <text x="355" y="312">⑤ 새 도전</text><text x="420" y="95" fill="#15803d">⑥ 최고점 ★</text>
+  <text x="485" y="160">⑦ 지금</text>
+</g>
+</svg>`);
 const SEED_LIB=[
  {name:'그라운드룰 + 오프닝',tags:'열기, 공통',slides:[{type:'rules',session:'오프닝',activity:'오프닝',minutes:10,title:'오늘의 그라운드룰',lead:'편하게 말할 수 있도록 함께 지켜요',items:[{h:'직급 대신 닉네임',d:'오늘은 모두 같은 참가자예요'},{h:'틀린 답은 없어요',d:'"그건 안 돼요" 대신 "거기에 더하면?"'},{h:'끝까지 듣기',d:'고개 끄덕임과 맞장구로 힘을 보태요'},{h:'폰은 잠시 내려두기',d:'AhaSlides 쓸 때만 꺼내요'}],quote:'오늘은 정답을 찾는 날이 아니라, 서로의 생각을 꺼내는 날이에요.'}]},
  {name:'AhaSlides 익명 체크인',tags:'열기, AhaSlides, 익명',slides:[{type:'aha',session:'오프닝',activity:'익명 체크인',minutes:10,title:'지금 내 마음은?',qtype:'Word Cloud',question:'오늘 워크샵에 오는 길, 내 기분을 한 단어로?',options:[]}]},
@@ -952,6 +1049,33 @@ const SEED_LIB=[
  {name:'세부업무 분류 + #비효율 등록',tags:'발산, AI 과제, AhaSlides',slides:[{type:'steps',session:'현황 탐색',activity:'세부업무 및 비효율 등록',minutes:30,title:'우리 파트 세부업무와 시간 도둑 찾기',lead:'개인 AI 과제를 연결할 기준표를 먼저 만들어요',items:[{h:'세부업무 분류 · 15분',d:'예시를 참고해 우리 파트의 고유 업무 분류 정리'},{h:'익명 등록 · 15분',d:'AhaSlides에 #비효율 #난제 태그를 달아 고충 등록'}]},{type:'aha',session:'현황 탐색',activity:'비효율 익명 등록',minutes:20,title:'가장 시간을 빼앗는 비효율·난제는?',qtype:'Brainstorm',question:'[업무 분류] #비효율 또는 #난제 태그와 함께 불편을 적어 주세요',options:[]}]},
  {name:'3대 영역별 성장·지원 도출',tags:'발산, 수렴, 성장, AhaSlides',slides:[{type:'steps',session:'성장 설계',activity:'3대 영역 아이디어 도출',minutes:25,title:'성장을 위해 필요한 경험을 찾아요',lead:'막연한 바람 대신 영역을 나눠 구체적으로 적어요',items:[{h:'3대 영역 브레인스토밍 · 25분',d:'① 소그룹 ② 부서 ③ 조직 차원에서 필요한 경험·기회·지원 도출'}]},{type:'aha',session:'성장 설계',activity:'3대 영역 취합 및 투표',minutes:25,title:'우리 조의 핵심 성장 제안을 공유해요',qtype:'Open Ended',question:'영역별(소그룹/부서/조직) 핵심 제안을 올리고, 중요도·시급성에 공감 투표해요',options:[]}]},
  {name:'리더에게 보내는 아날로그 익명 편지',tags:'닫기, 익명, 소통',slides:[{type:'steps',session:'마무리',activity:'아날로그 익명 편지',minutes:30,title:'리더에게 전하는 솔직한 한 마디',lead:'앞선 세션의 고민을 바탕으로 질문을 완성해요',items:[{h:'조별 워밍업 · 10분',d:'앞선 토의에서 나온 내용 중 함께 나누고 싶은 주제 선정'},{h:'자필 작성 · 15분',d:'동일한 용지와 동일한 펜으로 개인별 질문·메시지 작성'},{h:'익명 박스 투입 · 5분',d:'오프라인 익명 박스에 동시 투입 및 셔플 세레모니'}],quote:'완전한 익명으로 모은 질문은 리더와 나누는 대화의 시작점이 돼요.'}]},
+ {name:'뇌구조 그리기 + 인생그래프 (예시 포함)',tags:'아이스브레이킹, 정적, 예시',slides:[
+   {type:'steps',session:'서로 알기',activity:'뇌구조 그리기',minutes:20,title:'요즘 내 머릿속 · 뇌구조 그리기',lead:'지금의 관심사와 머릿속 비중을 솔직하게 그려 봐요',layout:'img-right',fit:'contain',img:SVG_BRAIN,items:[{h:'비중 채우기 · 8분',d:'요즘 나를 가장 많이 차지하는 일·취미·고민 4~5가지'},{h:'조별 공유 · 12분',d:'서로의 뇌구조를 보며 공통 관심사 찾기'}],quote:'오른쪽 예시처럼 잘 그린 그림이 아니라 솔직한 비중이 중요해요.'},
+   {type:'steps',session:'서로 알기',activity:'인생그래프',minutes:25,title:'나의 인생그래프 그리기',lead:'7개 변곡점으로 걸어온 흐름과 에너지를 나눠요',layout:'img-right',fit:'contain',img:SVG_LIFEGRAPH,items:[{h:'곡선 그리기 · 10분',d:'7개 포인트로 최고점·최저점과 당시 사건 기록'},{h:'스토리 경청 · 15분',d:'돌아가며 그래프를 들려주고 질문으로 응원'}]}]},
+ {name:'우리의 하루 일과 + 3색 존 마킹',tags:'공유, 발산, 협업, 소통',slides:[
+   {type:'steps',session:'상호 이해',activity:'하루 일과 + 3색 존',minutes:40,title:'우리의 하루 일과 & 3색 존 매핑',lead:'서로의 하루 리듬을 눈으로 보면 답장이 늦던 이유가 보여요',items:[{h:'하루 타임라인 · 15분',d:'이젤패드 좌우에 두 그룹의 출근~퇴근 업무 흐름 작성'},{h:'3색 존 마킹 · 10분',d:'🔴연락 불가  🟡마감 압박·예민  🟢소통 골든타임 표시'},{h:'상호 인터뷰 · 15분',d:'"아, 이래서 그때 답장이 없었구나!" 질문하고 오해 풀기'}]},
+   {type:'output',session:'상호 이해',activity:'하루 일과 + 3색 존',minutes:0,title:'결과물은 이런 모습이에요',easel:{title:'우리의 24시 & 3색 존 (예시)',cols:[{h:'A그룹 하루',notes:['08:30 현장 점검 (🔴연락불가)','11:00 일일 보고 마감 (🟡예민)','14:00~16:00 협의 가능 (🟢골든타임)']},{h:'B그룹 하루',notes:['09:00 정기 회의 (🔴연락불가)','13:30~15:00 집중 분석 (🟡예민)','16:00 이후 소통 여유 (🟢골든타임)']}]},items:[{h:'시간 축을 가운데에',d:'좌우를 나란히 비교해요'},{h:'변명 말고 사실만',d:'패턴을 알면 오해가 줄어요'}]}]},
+ {name:'AhaSlides 익명 속마음 토론 (3단계)',tags:'발산, 익명, AhaSlides',slides:[
+   {type:'steps',session:'고충 토의',activity:'익명 속마음 토론',minutes:25,title:'익명 속마음 토론',lead:'직급과 눈치를 내려놓고 진짜 고민을 꺼내요',items:[{h:'개인 익명 발산 · 10분',d:'AhaSlides에 좋았던 점·보람과 고민·어려움 무제한 제출'},{h:'조별 심화 토의 · 15분',d:'화면에 모인 의견을 보고 우리 조가 가장 공감한 키워드 구체화'}]},
+   {type:'aha',session:'고충 토의',activity:'핵심 공감 키워드',minutes:20,title:'우리 조의 핵심 공감 키워드는?',lead:'화면에 모인 의견을 함께 보고 공감 투표로 공통 아젠다를 확인해요',qtype:'Brainstorm',question:'조별 토의를 거쳐 가장 공감한 핵심 고민/보람 키워드를 다시 올려 주세요',options:[]}]},
+ {name:'익명 현황 진단 & 원인 토의',tags:'진단, 발산, AhaSlides',slides:[
+   {type:'aha',session:'현황 진단',activity:'익명 현황 진단',minutes:15,title:'우리 조직의 현재 수준 체크',lead:'현재 역량·숙련도의 분포를 객관적으로 확인해요',qtype:'Scales (점수)',question:'현재 업무에서 AI를 활용하는 나의 숙련도는 어느 수준인가요?',options:['1점: 거의 안 써 봄','2점: 가끔 검색·요약','3점: 주 2~3회 실무 활용','4점: 나만의 프롬프트 보유','5점: 자동화·도구 제작']},
+   {type:'steps',session:'현황 진단',activity:'편차 원인 토의',minutes:25,title:'편차의 원인을 함께 찾아요',lead:'점수 자체보다 "왜 차이가 날까"에 집중해요',items:[{h:'화면 함께 보기 · 5분',d:'우리 조직의 분포와 편차 체감하기'},{h:'원인 토의 · 15분',d:'잘 쓰는 사람과 어려운 사람 사이에 어떤 장벽이 있을까요?'},{h:'핵심 한 줄 · 5분',d:'가장 공감된 걸림돌 1가지씩 공유'}]}]},
+ {name:'AI 1:1 컨설팅 과제 빌딩 + A3 캔버스',tags:'발산, AI 과제, A3',slides:[
+   {type:'steps',session:'과제 구체화',activity:'AI 과제 A3 빌딩',minutes:50,title:'AI 1:1 컨설팅으로 내 과제 구체화하기',lead:'개인 AI 코치와 대화해 내 실무 시나리오를 A3 캔버스에 옮겨요',items:[{h:'목표 선택 · 5분',d:'파트 단·장기 목표 중 내 실무와 직결된 1개 선택'},{h:'AI 1:1 문답 · 20분',d:'내 업무 맥락을 주고 실행 시나리오·기대효과 구체화'},{h:'A3 캔버스 작성 · 25분',d:'큰 글씨(마커펜)로 A3 양식에 그려 벽면에 부착'}],quote:'A4에 작게 쓰면 갤러리 워크 때 안 보여요. 키워드 중심으로 큼직하게 적어요.'},
+   {type:'output',session:'과제 구체화',activity:'AI 과제 A3 빌딩',minutes:0,title:'A3 과제 캔버스 (예시)',easel:{title:'나의 AI 실행 과제 (예시)',cols:[{h:'현재 불편',notes:['주간 데이터 취합 3시간 소요','담당자마다 양식이 다름']},{h:'AI 해결 방식',notes:['표준 입력 + 요약 프롬프트','이상 수치 자동 하이라이트']},{h:'기대 효과',notes:['취합 3시간 → 20분 단축','다음 주 내 업무 1건 시범 적용']}]},items:[{h:'A3에 큼직하게',d:'멀리서도 읽히게 키워드 위주로'},{h:'첫 적용까지',d:'거창한 개발보다 다음 주 할 수 있는 1단계'}]}]},
+ {name:'호응으로 소통하라',tags:'팀빌딩, Active, 소통, 무준비물',slides:[
+   {type:'steps',session:'팀빌딩',activity:'호응으로 소통하라',minutes:30,title:'호응으로 소통하라!',lead:'말 대신 환호와 야유만으로 목표 행동을 이끌어 내요',items:[{h:'역할 정하기 · 3분',d:'동작 담당자 1명은 목표를 모른 채 무대/앞으로'},{h:'환호와 야유 · 20분',d:'맞는 방향이면 환호, 틀리면 야유만! (다른 말·손짓 금지)'},{h:'디브리핑 · 7분',d:'모호한 피드백 vs 정확히 의도가 통하는 소통의 조건'}],quote:'진행자는 환호·야유 외 부적절한 소통(말, 손짓)을 감독해요!'},
+   {type:'rules',session:'팀빌딩',activity:'호응으로 소통하라',minutes:0,title:'진행자용 미션 예시 (참가자에게 비공개)',lead:'필요한 것만 골라 쓰거나 숨겨서 활용하세요',items:[{h:'난이도 하 (5종)',d:'① 화이트보드 큰 동그라미+뚜껑 닫기 ② A4 반 1회 접기 ③ 손등 포스트잇+손 흔들기 ④ 의자 당겨 앉기+무릎에 손 ⑤ 이젤패드 앞장 넘기기'},{h:'난이도 중 (5종)',d:'① 별(★) 포스트잇 화이트보드 중앙 부착 ② A4 지그재그 부채질 ③ 의자 끌어 이젤패드 마주 앉기 ④ A4 매직 김밥 말기 ⑤ 이젤패드 포스트잇 세로 3장'}]}]},
+ {name:'A4 파이프라인 볼 롤링 챌린지',tags:'팀빌딩, Active, 협업',slides:[
+   {type:'steps',session:'팀빌딩',activity:'A4 파이프라인',minutes:40,title:'A4 파이프라인 볼 롤링 챌린지',lead:'A4용지로 공과 길을 만들어 가장 오래 굴러가게 해요',items:[{h:'제작 · 25분',d:'팀당 A4 50장, 테이프 1개, 가위 3개로 공 1개 + 길 만들기'},{h:'2회 측정 · 10분',d:'공이 끊임없이 흐른 시간 측정 (2회 중 최고 기록)'},{h:'시상 및 정리 · 5분',d:'활용한 회의실 기구 뒷정리 후 최종 순위 발표'}],quote:'준비물: A4용지(팀당 50장), 스카치테이프(팀당 1개), 가위(팀당 3개)'},
+   {type:'rules',session:'팀빌딩',activity:'A4 파이프라인',minutes:0,title:'챌린지 규칙 8가지',items:[{h:'멈춤·바닥 종료',d:'5초 이상 완전히 멈추면 그 시점 인정 / 바닥 도달 시 즉시 종료'},{h:'터치·연결 금지',d:'공을 놓은 뒤 구조물 터치 금지 / 공에 다른 물건 연결 금지'},{h:'높이·기구 활용',d:'출발 높이는 이젤스탠드 이하 / 회의실 기구 활용 가능(뒷정리 필수)'},{h:'준비물·2회 도전',d:'제공 준비물만 사용 / 제한 시간 내 2회 측정 중 최고 기록 인정'}]}]},
+ {name:'그림 퀴즈 (3단계 난이도)',tags:'팀빌딩, Active, 게임, 무준비물',slides:[
+   {type:'steps',session:'팀빌딩',activity:'그림 퀴즈',minutes:30,title:'점점 어려워지는 그림 퀴즈!',lead:'단계별 제약을 뚫고 가장 짧은 시간에 정답을 맞힌 팀이 승리해요',items:[{h:'난이도 하 · 1단계',d:'자유로운 손으로 그리고, 팀원은 자유롭게 정답 맞히기'},{h:'난이도 중 · 2단계',d:'왼손으로만 그리기 + 팀원은 외국어·외래어 금지 (훈민정음!)'},{h:'난이도 상 · 3단계',d:'입으로 그리기 + 팀원은 정답을 거꾸로 말해야 인정'}],quote:'팀별 진행 시간을 재서 가장 짧은 팀이 우승!'}]},
+ {name:'일심동체 바디 포즈',tags:'팀빌딩, Active, 스팟, 무준비물',slides:[
+   {type:'steps',session:'팀빌딩',activity:'일심동체 바디 포즈',minutes:20,title:'일심동체 바디 포즈!',lead:'3초 카운트다운 후 팀원 모두가 같은 동작으로 마음을 맞춰요',items:[{h:'키워드 제시',d:'진행자가 상황·키워드 외치기 (예: 야구 타자, 지하철 만원 버스, 로또 당첨)'},{h:'3초 카운트다운',d:'서로 눈치 보지 않고 3, 2, 1 후 동시에 몸으로 표현'},{h:'득점 판정',d:'팀원 간 동일한 동작을 취한 인원수가 가장 많은 팀이 포인트 획득'}]}]},
+ {name:'익명 칭찬 롤링페이퍼',tags:'닫기, 익명, AhaSlides',slides:[
+   {type:'aha',session:'마무리',activity:'익명 칭찬 롤링페이퍼',minutes:10,title:'익명 칭찬 롤링페이퍼',lead:'오늘 함께한 동료에게 따뜻한 응원을 전하며 마쳐요',qtype:'Open Ended',question:'오늘 함께한 파트너나 조원에게 고마웠던 점, 응원 한 줄을 익명으로 남겨 주세요',options:[]}]},
  {name:'마무리: 오늘의 한마디 + 체크아웃 & 익명 만족도 조사',tags:'닫기, AhaSlides',slides:[{type:'aha',session:'마무리',activity:'오늘의 한마디',minutes:10,title:'오늘의 한마디',qtype:'Word Cloud',question:'오늘 가장 기억에 남는 한마디는?',options:[]},{type:'aha',session:'마무리',activity:'체크아웃 & 익명 만족도 조사',minutes:5,title:'체크아웃 & 익명 만족도 조사',qtype:'Open Ended',question:'오늘 워크샵에서 좋았던 점, 아쉬운 점, 바라는 점을 자유롭게 적어 주세요. 모든 응답은 익명이에요.',options:[]}]}
 ];
 
