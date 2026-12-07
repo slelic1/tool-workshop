@@ -454,7 +454,7 @@ function itemsHTML(s,kind,hasImg){
   if(s.reveal==='flip'&&kind==='rules'&&!isEditing()){
     return `<div class="cards flip" style="${grid}">${it.map((x,j)=>`<div class="card" data-act="flip"><div class="face front"><div class="q">${esc(x.f||'?')}</div><div class="fl">${j+1}번 카드</div></div><div class="face back"><div class="h">${esc(x.h)}</div><div class="d">${esc(x.d)}</div></div></div>`).join('')}</div>`;
   }
-  return `<div class="cards" style="${grid}">${it.map((x,j)=>`<div class="card">${ed(`items.${j}.h`,x.h,'div','h')}${ed(`items.${j}.d`,x.d,'div','d')}</div>`).join('')}</div>`;
+  return `<div class="cards" style="${grid}">${it.map((x,j)=>`<div class="card">${x.f?`<span style="display:inline-block;font-size:12px;background:var(--soft);color:var(--acc2);padding:2px 8px;border-radius:999px;margin-bottom:6px;align-self:flex-start;font-weight:700">앞면: ${esc(x.f)}</span>`:''}${ed(`items.${j}.h`,x.h,'div','h')}${ed(`items.${j}.d`,x.d,'div','d')}</div>`).join('')}</div>`;
 }
 function drawHTML(s){
   const c=(s.items||[]).map(x=>x.h).filter(Boolean);
@@ -641,8 +641,8 @@ function setImage(file){
 }
 
 /* ---------------- 오른쪽 패널 ---------------- */
-function linesOf(items){return (items||[]).map(x=>x.d?`${x.h} | ${x.d}`:x.h).join('\n')}
-function parseLines(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const k=l.indexOf('|');return k<0?{h:l,d:''}:{h:l.slice(0,k).trim(),d:l.slice(k+1).trim()}})}
+function linesOf(items){return (items||[]).map(x=>(x.f?`[${x.f}] `:'')+(x.d?`${x.h} | ${x.d}`:x.h)).join('\n')}
+function parseLines(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{let f='';const fm=l.match(/^\[([^\]]+)\]\s*(.*)$/);if(fm){f=fm[1].trim();l=fm[2].trim()}const k=l.indexOf('|');const o=k<0?{h:l,d:''}:{h:l.slice(0,k).trim(),d:l.slice(k+1).trim()};if(f)o.f=f;return o})}
 function easelText(e){return (e&&e.cols||[]).map(c=>`# ${c.h}\n`+(c.notes||[]).join('\n')).join('\n')}
 function parseEasel(t){const cols=[];t.split('\n').forEach(l=>{l=l.trim();if(!l)return;if(l.startsWith('#'))cols.push({h:l.replace(/^#+\s*/,''),notes:[]});else{if(!cols.length)cols.push({h:'',notes:[]});cols[cols.length-1].notes.push(l)}});return cols}
 function renderPanel(){
@@ -790,6 +790,8 @@ function timetableRows(){
     const details=[];
     slides.forEach(s=>{
       if(s.type==='break'){if(s.lead)details.push(s.lead);return}
+      if(s.type==='output'&&slides.length>1)return;
+      if(s.reveal==='flip'||/비공개/.test(s.title||'')){if(slides.length===1)details.push('카드 뒤집기 진행');return}
       if((s.type==='steps'||s.type==='rules'||s.type==='output')&&(s.items||[]).length){
         const hs=s.items.map(x=>x.h).filter(Boolean);
         if(hs.length)details.push(hs.join(s.type==='steps'?' → ':' / '));
@@ -844,12 +846,24 @@ function libModal(){
     ['라이브러리 파일 불러오기',()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=()=>{const r=new FileReader();r.onload=()=>{try{const l=JSON.parse(r.result);if(!Array.isArray(l))throw 0;const mine=userLib();setUserLib(mine.concat(l.filter(x=>x&&x.slides)));draw();toast(`${l.length}개 활동을 불러왔어요`)}catch(e){alert('라이브러리 파일이 아니에요')}};r.readAsText(i.files[0])};i.click()}]
   ]);
   const draw=()=>{
-    const q=$('#libQ',bg).value.trim();
-    const items=all().filter(x=>!q||(x.name+' '+(x.tags||'')).includes(q));
+    const q=$('#libQ',bg).value.trim().toLowerCase();
+    const items=all().filter(x=>!q||(x.name+' '+(x.tags||'')).toLowerCase().includes(q));
     const tmpDoc=it=>({meta:doc.meta,slides:it.slides});
     $('#libList',bg).innerHTML=items.map((it,j)=>{const d=tmpDoc(it);const t=computeTiming(d);const mins=it.slides.reduce((a,s)=>a+(+s.minutes||0),0);
-      return `<div class="lib-item"><div class="lt">${thumb(d,0,t,it.slides.length,160)}</div><div class="li"><b>${esc(it.name)}</b>${it.mine?' <span style="color:var(--ui-acc);font-size:11px">내 활동</span>':''}<div class="tags">${esc(it.tags||'')} · 슬라이드 ${it.slides.length}장 · ${mins}분</div><button class="sm pri" data-add="${j}">현재 슬라이드 뒤에 넣기</button>${it.mine?` <button class="sm" data-del="${esc(it.id)}">삭제</button>`:''}</div></div>`}).join('')||'<p>찾는 활동이 없어요.</p>';
-    $$('[data-add]',bg).forEach(b=>b.onclick=()=>{const it=items[+b.dataset.add];snap();const ns=clone(it.slides).map(s=>Object.assign(newSlide(s.type),s,{id:uid()}));doc.slides.splice(sel+1,0,...ns);sel=sel+1;renderAll();toast(`"${it.name}" ${ns.length}장을 넣었어요`)});
+      return `<div class="lib-item"><div class="lt">${thumb(d,0,t,it.slides.length,160)}</div><div class="li"><b>${esc(it.name)}</b>${it.mine?' <span style="color:var(--ui-acc);font-size:11px">내 활동</span>':''}<div class="tags">${esc(it.tags||'')} · 슬라이드 ${it.slides.length}장 · ${mins}분</div><button class="sm pri" data-rep="${j}">현재 활동 교체</button> <button class="sm" data-add="${j}">뒤에 넣기</button>${it.mine?` <button class="sm" data-del="${esc(it.id)}">삭제</button>`:''}</div></div>`}).join('')||'<p>찾는 활동이 없어요.</p>';
+    const cloneSlides=(it,keepSess)=>{
+      const baseSess=keepSess!==undefined?keepSess:(cur()&&cur().session||'');
+      const isSpecial=it.slides.some(s=>s.type==='break'||s.type==='closing');
+      return clone(it.slides).map(s=>Object.assign(newSlide(s.type),s,{id:uid(),session:(!isSpecial&&baseSess)?baseSess:s.session}));
+    };
+    $$('[data-rep]',bg).forEach(b=>b.onclick=()=>{
+      const it=items[+b.dataset.rep];const idx=activityGroup();
+      const first=doc.slides[idx[0]];const totalMin=idx.reduce((a,k)=>a+(+doc.slides[k].minutes||0),0);
+      snap();const ns=cloneSlides(it,first?first.session:'');
+      const timed=ns.filter(s=>s.minutes>0);if(totalMin>0&&timed.length===1)timed[0].minutes=totalMin;
+      doc.slides.splice(idx[0],idx.length,...ns);sel=idx[0];renderAll();bg.remove();toast(`"${it.name}"(으)로 교체했어요`);
+    });
+    $$('[data-add]',bg).forEach(b=>b.onclick=()=>{const it=items[+b.dataset.add];snap();const ns=cloneSlides(it);doc.slides.splice(sel+1,0,...ns);sel=sel+1;renderAll();bg.remove();toast(`"${it.name}" ${ns.length}장을 넣었어요`)});
     $$('[data-del]',bg).forEach(b=>b.onclick=()=>{if(!confirm('이 활동을 내 라이브러리에서 지울까요?'))return;setUserLib(userLib().filter(x=>x.id!==b.dataset.del));draw()});
   };
   $('#libQ',bg).oninput=draw;
@@ -884,7 +898,7 @@ function present(rehearse){
   const enterSlot=()=>{const i=visible[pos];const k=T.per[i]?T.per[i].slot.first:i;if(k!==slotKey){if(slotKey!=null)log[slotKey]=(log[slotKey]||0)+(Date.now()-slotT0);slotKey=k;slotT0=Date.now()}};
   // 공개 방식 (순차 등장, 카드 뒤집기)
   let rv={items:[],idx:0,mode:''};let spunHere=false;const drawn={};
-  const revealNext=()=>{if(!rv.mode||rv.idx>=rv.items.length)return false;const el=rv.items[rv.idx];if(rv.mode==='build'){el.classList.remove('hide');if(el.classList.contains('pi'))el.classList.add('land');if(el.classList.contains('step'))rv.items.slice(0,rv.idx).forEach(x=>x.classList.add('past'))}else el.classList.add('flipped');rv.idx++;return true};
+  const revealNext=()=>{if(!rv.mode)return false;if(rv.mode==='flip'){while(rv.idx<rv.items.length&&rv.items[rv.idx].classList.contains('flipped'))rv.idx++}if(rv.idx>=rv.items.length)return false;const el=rv.items[rv.idx];if(rv.mode==='build'){el.classList.remove('hide');if(el.classList.contains('pi'))el.classList.add('land');if(el.classList.contains('step'))rv.items.slice(0,rv.idx).forEach(x=>x.classList.add('past'))}else el.classList.add('flipped');rv.idx++;return true};
   const revealPrev=()=>{if(!rv.mode||rv.idx<=0)return false;rv.idx--;const el=rv.items[rv.idx];if(rv.mode==='build'){el.classList.add('hide');el.classList.remove('land');if(rv.idx>0)rv.items[rv.idx-1].classList.remove('past')}else el.classList.remove('flipped');return true};
   const curPg=()=>$('#pScale').lastElementChild;
   const setupSlide=back=>{
@@ -1156,7 +1170,7 @@ const SEED_LIB=[
  {name:'AI 1:1 컨설팅 과제 빌딩 + A3 캔버스',tags:'발산, AI 과제, A3',slides:[
    {type:'steps',session:'과제 구체화',activity:'AI 과제 A3 빌딩',minutes:50,title:'AI 1:1 컨설팅으로 내 과제 구체화하기',lead:'개인 AI 코치와 대화해 내 실무 시나리오를 A3 캔버스에 옮겨요',items:[{h:'목표 선택 · 5분',d:'파트 단·장기 목표 중 내 실무와 직결된 1개 선택'},{h:'AI 1:1 문답 · 20분',d:'내 업무 맥락을 주고 실행 시나리오·기대효과 구체화'},{h:'A3 캔버스 작성 · 25분',d:'큰 글씨(마커펜)로 A3 양식에 그려 벽면에 부착'}],quote:'A4에 작게 쓰면 갤러리 워크 때 안 보여요. 키워드 중심으로 큼직하게 적어요.'},
    {type:'output',session:'과제 구체화',activity:'AI 과제 A3 빌딩',minutes:0,title:'A3 과제 캔버스 (예시)',easel:{title:'나의 AI 실행 과제 (예시)',cols:[{h:'현재 불편',notes:['주간 데이터 취합 3시간 소요','담당자마다 양식이 다름']},{h:'AI 해결 방식',notes:['표준 입력 + 요약 프롬프트','이상 수치 자동 하이라이트']},{h:'기대 효과',notes:['취합 3시간 → 20분 단축','다음 주 내 업무 1건 시범 적용']}]},items:[{h:'A3에 큼직하게',d:'멀리서도 읽히게 키워드 위주로'},{h:'첫 적용까지',d:'거창한 개발보다 다음 주 할 수 있는 1단계'}]}]},
- {name:'호응으로 소통하라',tags:'팀빌딩, Active, 소통, 무준비물, 카드',slides:[
+ {name:'호응으로 소통하라 (원시인 AI)',tags:'팀빌딩, Active, 소통, 원시인 AI, 무준비물, 카드',slides:[
    {type:'steps',session:'팀빌딩',activity:'호응으로 소통하라',minutes:30,title:'호응으로 소통하라!',lead:'말 대신 환호와 야유만으로 목표 행동을 이끌어 내요',items:[{h:'역할 정하기 · 3분',d:'동작 담당자 1명은 화면을 등지고 앞/무대로'},{h:'환호와 야유 · 20분',d:'맞는 방향이면 환호, 틀리면 야유만! (다른 말·손짓 금지)'},{h:'디브리핑 · 7분',d:'모호한 피드백 vs 정확히 의도가 통하는 소통의 조건'}],quote:'진행자는 환호·야유 외 부적절한 소통(말, 손짓)을 감독해요!'},
    {type:'rules',session:'팀빌딩',activity:'호응으로 소통하라',minutes:0,k:0.85,reveal:'flip',title:'진행자용 미션 예시 · 난이도 하 (참가자에게 비공개)',lead:'카드를 클릭하거나 → 키로 하나씩 뒤집어 팀원들에게만 보여 주세요',items:[
      {f:'하 1',h:'화이트보드 동그라미',d:'매직을 집어 화이트보드로 이동해 큰 동그라미(O) 하나 그리고 뚜껑 닫기'},
